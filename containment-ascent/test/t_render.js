@@ -1,0 +1,9 @@
+import { THREE, GeoBuilder, patchMaterial, uniforms, LEVELS } from '../src/shared.js'; import { createRender } from '../src/render.js';
+const R = createRender(document.getElementById('c')); R.rig.setTheme(LEVELS[0]);
+const g = new GeoBuilder(); const c = 0x5a626b; g.box(14, .4, 12, { color: c, pos: [0, -.2, 0] }); g.box(14, 3.2, .4, { color: c, pos: [0, 1.6, -6.2] }); g.box(.4, 3.2, 12, { color: c, pos: [-7.2, 1.6, 0] });
+g.box(.9, 3.2, .9, { color: 0x4b5560, pos: [3, 1.6, 2] }); g.box(1, .9, 1, { color: 0x8a5a2a, pos: [-2, .45, -1] }); g.cyl(.36, .36, 1, 10, { color: 0x8a5a2a, pos: [-1, .5, -3] });
+const m = new THREE.Mesh(g.build(), patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), { cutaway: true })); m.castShadow = m.receiveShadow = true; R.scene.add(m);
+const h = new GeoBuilder(); h.box(.55, .8, .35, { color: 0xb07a30, pos: [0, 1.1, 0] }); h.sphere(.22, 8, 6, { color: 0xb07a30, pos: [0, 1.65, 0] }); h.box(.45, .75, .25, { color: 0x333a44, pos: [0, .37, 0] });
+const p = new THREE.Mesh(h.build(), patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), { rim: { color: 0x88aaff, strength: .5 } })); p.castShadow = true; R.scene.add(p);
+const lamps = [{ kind: 'wall', x: -3, y: 2.3, z: -5.6, color: 0xff9a42, intensity: 26, range: 9, flicker: .3, seed: 1, shadow: true }, { kind: 'fire', x: -6.4, y: 1.6, z: 3, color: 0xff7a2a, intensity: 26, range: 9, flicker: 1, seed: 2, shadow: true }, { kind: 'cold', x: 5, y: 1.4, z: -5.4, color: 0x4f9dff, intensity: 14, range: 6, flicker: 0, seed: 3 }];
+let t = 0; (function f() { requestAnimationFrame(f); t += 1 / 60; p.position.set(1 + Math.sin(t) * .5, 0, 1); uniforms.uPlayer.value.set(p.position.x, 1, p.position.z); R.focus.set(p.position.x * .5, .6, 0); R.rig.setFlare(p.position.x + .4, 2.4, p.position.z + .1, 1, 0, t); R.rig.update(1 / 60, t, lamps, 0, 0); R.render(1 / 60, t); window.info = R.renderer.info.render.calls; })();

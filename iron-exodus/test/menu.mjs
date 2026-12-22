@@ -1,0 +1,51 @@
+import { launch, url, shot } from './browser.mjs';
+const file = url(process.argv[2]); let fails = 0; const ok = (n, v, x = '') => { if (!v) fails++; console.log(v ? 'ok  ' : 'FAIL', n, x); };
+const b = await launch();
+const logs = new Set(), watch = p => { p.on('console', m => logs.add(m.text())); p.on('pageerror', e => logs.add('PE ' + e.stack)); };
+const cx = await b.newContext({ viewport: { width: 1600, height: 900 } }), p = await cx.newPage(); watch(p); const w = ms => p.waitForTimeout(ms);
+await p.goto(`${file}?seed=3`); await w(3000);
+// the first shot waits for the torso to turn onto its target, so poll
+const hits = async g => { for (let i = 0; i < 30; i++) { if (/attack|fire/.test(await g.evaluate(() => __game.state().player.action))) return true; await g.waitForTimeout(25); } return false; };
+const st = () => p.evaluate(() => { const s = __game.state(); return { mode: s.mode, paused: s.paused, run: s.run, level: s.district, t: s.time, x: s.x, z: s.z, act: s.player.action }; });
+const calm = () => p.evaluate(() => { __game.sim.god = true; __game.act('clearEnemies'); });
+await calm();
+await p.keyboard.press('Escape'); await w(100); let a = await st(); await w(600); let c = await st(); ok('esc pauses, demo keeps its pilot', a.paused && a.mode === 'attract' && a.t === c.t);
+await p.screenshot({ path: shot('m1.png') });
+await p.keyboard.press('Space'); await w(300); c = await st(); ok('space on RESUME resumes, still demo, no action taken over', !c.paused && c.mode === 'attract' && c.t > a.t);
+await p.keyboard.press('Escape'); await w(50); await p.keyboard.press('Escape'); await w(100); ok('esc closes', !(await st()).paused);
+// slot positions from the panel
+const at = async (r, c) => p.evaluate(([r, c]) => { const e = document.querySelector('[role=dialog] canvas').getBoundingClientRect(), s = e.width / 183, x = r < 10 ? [76, 126][c] + 24 : (c ? 93 : 9) + 40, y = r < 10 ? 37 + r * 13 + 5 : 37 + 136 + (r - 10) * 17 + 7; return [e.left + x * s, e.top + y * s]; }, [r, c]);
+const click = async (r, c, o) => p.mouse.click(...await at(r, c), o); const keysOf = () => p.evaluate(() => JSON.parse(localStorage.getItem('iron-exodus.keys')));
+await p.keyboard.press('p'); await w(50); ok('P pauses', (await st()).paused);
+await click(4, 0); await w(50); await p.screenshot({ path: shot('m2.png') }); await p.keyboard.press('j'); await w(50); ok('attack -> J', (await keysOf()).attack[0] === 'KeyJ');
+await click(5, 0); await p.keyboard.press('f'); await w(50); let k = await keysOf(); ok('conflict swaps', k.dash[0] === 'KeyF' && k.pulse[0] === 'Shift'); await p.screenshot({ path: shot('m3.png') });
+await click(6, 1); await p.keyboard.press('Escape'); await w(50); ok('esc cancels capture, menu stays', (await st()).paused && (await keysOf()).pulse[1] === null);
+await click(6, 1); await p.keyboard.press('F5'); await w(50); ok('F-key refused', (await keysOf()).pulse[1] === null);
+await click(6, 1); await p.mouse.click(300, 300, { button: 'middle' }); await w(50); ok('mouse button binds', (await keysOf()).pulse[1] === 'Mouse1' && (await st()).paused);
+await click(10, 0); await w(300); ok('click RESUME: not a takeover', (await st()).mode === 'attract' && !(await st()).paused);
+await p.keyboard.press('j'); await w(80); c = await st(); ok('first key only takes over', c.mode === 'player' && !/attack|fire/.test(c.act), c.act); await w(500);
+await p.keyboard.press('Space'); await w(60); ok('old attack key is dead', !/attack|fire/.test((await st()).act)); await p.keyboard.press('j'); ok('J attacks', await hits(p)); await w(800);
+await p.keyboard.press('f'); await w(60); ok('F dashes', (await st()).act === 'dash'); await w(800);
+await p.mouse.click(700, 400); ok('left click attacks', await hits(p)); await w(900); await p.mouse.click(700, 400, { button: 'right' }); await w(60); ok('right click dashes', (await st()).act === 'dash'); await w(700);
+await p.keyboard.down('w'); await w(200); await p.keyboard.press('Escape'); await w(6000); await p.keyboard.press('Escape'); await w(150); a = await st(); await w(300); c = await st(); await p.keyboard.up('w'); ok('6 s pause keeps player in control, held key does not run on', c.mode === 'player' && Math.hypot(a.x - c.x, a.z - c.z) < .3);
+await p.reload(); await w(1500); ok('bindings survive reload', (await keysOf()).attack[0] === 'KeyJ'); await calm(); await p.keyboard.press('w'); await w(400); await p.keyboard.press('j'); ok('J attacks after reload', await hits(p));
+await p.evaluate(() => __game.act('setDistrict', 4)); await w(500); await p.keyboard.press('Escape'); await w(50);
+await click(10, 1); await w(50); c = await st(); ok('restart asks first', c.paused && c.level === 5); await p.screenshot({ path: shot('m4.png') }); await click(10, 1); await w(500); c = await st(); ok('restart -> fresh run at the docks', c.level === 1 && c.run === 2 && !c.paused && c.t < 1.5, JSON.stringify(c));
+await p.evaluate(() => { __game.sim.god = false; __game.act('destroy'); }); await w(3000); await p.keyboard.press('Escape'); await w(8000); c = await st(); ok('death card waits while paused', c.run === 2); await click(10, 1); await click(10, 1); await w(500); c = await st(); ok('restart from death card', c.run === 3 && c.level === 1); await calm();
+await p.keyboard.press('Escape'); await click(11, 1); await click(11, 1); await w(50); ok('reset keys', (await keysOf()).attack[0] === 'Space' && (await keysOf()).dash[0] === 'Shift');
+await click(11, 0); await w(400); ok('sound toggles in menu, stays silent while paused', await p.evaluate(() => /mute/i.test(document.querySelector('[aria-label*="sound"]').getAttribute('aria-label'))));
+for (const [x, y] of [[1280, 720], [390, 844], [844, 390], [2560, 1440]]) { await p.setViewportSize({ width: x, height: y }); await w(300); const r = await p.evaluate(() => { const r = document.querySelector('[role=dialog] canvas').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }); ok(`fits ${x}x${y}`, r[0] >= 0 && r[1] >= 0 && r[2] <= x && r[3] <= y, r.join()); await p.screenshot({ path: shot(`mr${x}.png`) }); }
+await p.setViewportSize({ width: 1600, height: 900 }); await p.keyboard.press('Escape'); await w(200);
+const ic = await p.evaluate(() => { const r = document.querySelector('[aria-label="Pause menu"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await p.mouse.click(...ic); await w(80); ok('pause icon', (await st()).paused, ic.map(Math.round).join());
+await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await w(50); ok('Esc slot locked / pause slot 2 capturable by keyboard', /PRESS A KEY/.test(await p.evaluate(() => document.querySelector('[role=dialog]').getAttribute('aria-label')))); await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await w(100);
+// simulated gamepad
+await p.evaluate(() => { __game.act('attract'); const g = window.__pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) }; navigator.getGamepads = () => [g]; }); const pad = async (i, ms = 90) => { await p.evaluate(i => { __pad.buttons[i].pressed = true; }, i); await w(ms); await p.evaluate(i => { __pad.buttons[i].pressed = false; }, i); await w(90); };
+await pad(9); ok('pad start pauses', (await st()).paused); await pad(0, 300); c = await st(); ok('pad A resumes without attacking or taking over', !c.paused && c.mode === 'attract', JSON.stringify(c)); await pad(9); await pad(9, 300); c = await st(); ok('pad start resumes', !c.paused && c.mode === 'attract');
+await pad(2); ok('pad button takes over', (await st()).mode === 'player');
+await cx.close();
+// touch
+const tx = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }), t = await tx.newPage(); watch(t); await t.goto(`${file}?seed=4`); await t.waitForTimeout(1500); await t.evaluate(() => { __game.sim.god = true; __game.act('clearEnemies'); }); const ts = () => t.evaluate(() => { const s = __game.state(); return [s.mode, s.paused, s.player.action]; });
+const ip = await t.evaluate(() => { const r = document.querySelector('[aria-label="Pause menu"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await t.touchscreen.tap(...ip); await t.waitForTimeout(150); ok('touch: icon pauses', (await ts())[1]);
+const rp = await t.evaluate(() => { const e = document.querySelector('[role=dialog] canvas').getBoundingClientRect(), s = e.width / 183; return [e.left + 49 * s, e.top + 180 * s]; }); await t.touchscreen.tap(...rp); await t.waitForTimeout(150); let u = await ts(); ok('touch: resume, still demo', !u[1] && u[0] === 'attract', u.join());
+await t.touchscreen.tap(700, 150); await t.waitForTimeout(80); u = await ts(); ok('touch: first tap only takes over', u[0] === 'player' && !/attack|fire/.test(u[2]), u.join()); await t.waitForTimeout(500); await t.touchscreen.tap(700, 150); await t.waitForTimeout(80); u = await ts(); ok('touch: second tap attacks', await hits(t));
+ok('console clean', logs.size === 0, [...logs].slice(0, 5).join('\n')); console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exitCode = fails ? 1 : 0; await b.close();

@@ -1,0 +1,10 @@
+import { THREE, GeoBuilder, patchMaterial, uniforms, LEVELS } from '../src/shared.js'; import { createRender } from '../src/render.js'; import { generateLevel } from '../src/levelgen.js';
+// The generated city as plain blocks: for judging light and composition without the real architecture.
+const R = createRender(document.getElementById('c')), q = window.LV ?? 0, L = generateLevel(q, 7), D = L.def; R.rig.setTheme(D);
+const g = new GeoBuilder(); for (const a of L.walk) g.box(a.x1 - a.x0, .2, a.z1 - a.z0, { color: D.asphalt, pos: [(a.x0 + a.x1) / 2, -.1, (a.z0 + a.z1) / 2] });
+for (const l of L.lots) { if (l.low) continue; const w = (l.x1 - l.x0) / l.nx, d = (l.z1 - l.z0) / l.nz; for (let j = 0; j < l.nz; j++) for (let i = 0; i < l.nx; i++) { const h = Math.max(.65, l.hs[i + j * l.nx]); g.box(w, h, d, { color: D.concrete, pos: [l.x0 + (i + .5) * w, h / 2, l.z0 + (j + .5) * d] }); } }
+for (const p of L.props) { const r = Math.abs(Math.sin(p.rot)) > .5; g.box(r ? p.d : p.w, p.h, r ? p.w : p.d, { color: D.accent, pos: [p.x, p.h / 2, p.z] }); }
+const m = new THREE.Mesh(g.build(), patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), { cutaway: true })); m.castShadow = m.receiveShadow = true; R.scene.add(m);
+const h = new GeoBuilder(); h.box(.8, .6, .7, { color: 0x8a8270, pos: [0, 1.15, 0] }); for (const s of [-1, 1]) h.box(.22, .9, .3, { color: 0x4a4f55, pos: [s * .3, .45, 0] }); h.box(.2, .2, 1, { color: 0x333a44, pos: [.55, 1, .3] });
+const p = new THREE.Mesh(h.build(), patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), { rim: { color: 0x88aaff, strength: .5 } })); p.castShadow = p.receiveShadow = true; R.scene.add(p);
+let t = 0; const e = L.areas[1]; (function f() { requestAnimationFrame(f); t += 1 / 60; const x = e.cx, z = e.cz, a = .6 + Math.sin(t * .8) * 1.4; p.position.set(x, 0, z); p.rotation.y = a; uniforms.uPlayer.value.set(x, 1, z); R.focus.set(x, .9, z); R.rig.setMech(x + Math.sin(a) * .45, 1.45, z + Math.cos(a) * .45, a, 0, 0, 0, 0, 1, t); R.rig.update(1 / 60, t, L.lamps, x, z); R.render(1 / 60, t); })();
