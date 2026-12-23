@@ -1,0 +1,18 @@
+{
+  "name": "export-assets",
+  "version": "1.0.0",
+  "license": "Unlicense",
+  "private": true,
+  "description": "Dumps the models, animations, textures and sounds of the games in this repository as GLB, PNG, WAV and MP3 files",
+  "type": "module",
+  "scripts": {
+    "export": "node export.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "playwright-core": "^1.66.1",
+    "three": "^0.188.0",
+    "watlas": "^1.0.1"
+  }
+}

@@ -1,0 +1,48 @@
+// The cats: the hero with every gait, leap, act and mood of the game, and the five rival cats. One skeleton (38 bones) for all.
+import { createCats } from '@game/cat'; import { leapAt } from '@game/sim'; import { THREE } from '@game/shared'; import { at } from '../_util.js';
+const LEG = ['front_L', 'front_R', 'hind_L', 'hind_R'], NAMES = ['pelvis', 'loin_1', 'loin_2', 'thorax', 'chest', 'neck_1', 'neck_2', 'head', 'jaw', 'ear_L', 'ear_R'], PAR = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 7, 7];
+LEG.forEach((l, i) => { const f = i < 2, s = f ? ['shoulder_blade', 'upper_arm', 'forearm', 'paw', 'toes'] : ['thigh', 'shank', 'paw', 'toes'], o = [11, 16, 21, 25][i]; s.forEach((n, k) => { NAMES[o + k] = l + '_' + n; PAR[o + k] = k ? o + k - 1 : f ? 4 : 0; }); }); for (let i = 0; i < 9; i++) { NAMES[29 + i] = 'tail_' + (i + 1); PAR[29 + i] = i ? 28 + i : 0; }
+const rig = () => ({ name: 'cat', names: NAMES, parents: PAR, rebind: true, shear: .06 }), { max, min, sin, cos } = Math;
+const mkCat = () => ({ x: 0, y: 0, z: 0, gy: 0, face: 0, state: 'move', st: 0, dur: .11, act: null, actT: 2, jump: null, jt: 0, part: 0, pu: 0, crouch: 0, low: false, stalk: false, balance: false, abil: { stamina: 1, leap: 1, nerve: 1, scent: 1 }, wet: 0, hop: 0, mood: 'calm', look: null, hidden: false, slip: 0, nibble: 0, hard: false });
+// one full cycle of the legs = stride / speed
+const period = (v, crawl) => (crawl ? .36 + .15 * v : v > 4.35 ? 1 + .21 * v : v > 2.4 ? .52 + .165 * v : .4 + .17 * v) / v;
+const gait = (name, v, more, crawl) => ({ name, dur: period(v, crawl), loop: true, blend: .12, warm: 3, extras: { speed: v }, f: (t, c) => { c.z = v * t; Object.assign(c, more); } });
+const hold = (name, dur, more, o) => ({ name, dur, loop: true, blend: 1, warm: 4, f: (t, c) => Object.assign(c, more), ...o }), act = (a, more) => ({ state: 'act', act: a, actT: 99, ...more });
+const turn = (name, v, w) => ({ name, dur: period(v), loop: true, blend: .12, warm: 3, extras: { speed: v, turn: w }, f: (t, c) => { c.face = w * t; c.x = v / w * (1 - cos(w * t)); c.z = v / w * sin(w * t); } });
+/** runs up, crouches, flies, lands; the travel along the ground is left out (extras), the height stays in the clip */
+function leap(name, o) {
+  const J = { p: 1, A: .25, kind: 'up', y0: 0, z0: 0, z: 0, y: 0, x0: 0, x: 0, wx: 0, wz: 0, h0: 0, nx: 0, nz: 1, dx: 0, dz: 1, ...o }, cr = J.kind === 'hop' ? .06 : .12, v = o.v ?? 0, b = cr, e = b + J.T, l = e + .11, q = {};
+  return { name, dur: l + .3, warm: 1.5, boxes: o.boxes, extras: { distance: J.z, height: J.y - J.y0, takeOff: b, land: e }, f(t, c) {
+    if (t < 0) { c.z = t * v; c.y = J.y0; } else if (t < b) { c.state = 'crouch'; c.dur = cr; c.y = J.y0; c.jump = J; } else if (t < e) { const u = (t - b) / J.T; leapAt(J, u, q); c.state = J.kind === 'climb' ? 'climb' : 'air'; c.jt = u; c.part = q.part; c.pu = q.u; c.y = q.y; c.z = q.z; c.jump = J; } else if (t < l) { c.state = 'land'; c.z = J.z + (t - e) * v * .6; c.y = J.y; } else { c.z = J.z + .066 * v + (t - l) * v; c.y = J.y; }
+  } };
+}
+const CLIPS = [
+  hold('idle', 8, {}), ...['proud', 'content', 'alert', 'nervous', 'scared'].map(mood => hold('idle_' + mood, 6, { mood })),
+  gait('stroll', .8), gait('walk', 1.7), gait('trot', 3.2), gait('run', 5.7), gait('stalk', 1.1, { crouch: 1, stalk: true }, 1), gait('crawl', 1.1, { crouch: 1, low: true }, 1), gait('balance', 1.4, { balance: true }, 1), ...['proud', 'alert', 'nervous', 'scared'].map(mood => gait('walk_' + mood, 1.7, { mood })), { ...gait('walk_nibbling', 1.7, { nibble: .4 }) },
+  turn('walk_turn_left', 1.7, 2), turn('walk_turn_right', 1.7, -2), turn('run_turn_left', 5.7, 2.6), turn('run_turn_right', 5.7, -2.6),
+  hold('crouch', 5, { crouch: 1, stalk: true }), hold('crouch_low', 5, { crouch: 1, low: true }),
+  { name: 'dash', dur: .55, warm: 2, extras: { distance: 8.5 * .27, speed: 8.5 }, f: (t, c) => { c.z = t < 0 ? 3 * t : t < .27 ? 8.5 * t : 2.295 + 3 * (t - .27); if (t >= 0 && t < .27) c.state = 'dash'; } },
+  { name: 'startle', dur: 1, warm: 1, extras: { distance: -.77 }, f: (t, c) => { if (t >= 0) c.mood = 'scared'; if (t >= 0 && t < .46) { c.state = 'startle'; const u = t / .46; c.hop = 1.36 * u * (1 - u); } c.z = -1.68 * min(max(t, 0), .46); } },
+  { name: 'hiss_swipe', dur: .95, warm: 1, f: (t, c) => { c.look = { x: c.x, y: .5, z: c.z + 2 }; if (t >= 0 && t < .65) c.state = 'hiss'; } },
+  { name: 'land_hard', dur: .7, warm: 1, f: (t, c) => { if (t >= 0 && t < .36) { c.state = 'land'; c.hard = true; c.dur = .36; } } },
+  { name: 'slip', dur: .9, warm: 2, extras: { speed: 3 }, f: (t, c) => { c.z = 3 * (t < .3 ? t : .3 + (1 - Math.exp(-3 * (t - .3))) / 3); if (t >= 0) c.slip = max(0, 1.4 - 1.8 * t); } },
+  { name: 'shake_off_water', dur: 1, warm: 1, f: (t, c) => { c.wet = t < 0 ? .7 : .5; } },
+  leap('jump_up', { z: 1.5, y: 1, T: .42, A: .35, v: 1.7, boxes: [[1.12, 9, 1]] }), leap('jump_up_standing', { z: 1, y: .8, T: .4, A: .3, boxes: [[.7, 9, .8]] }), leap('jump_across', { z: 2.7, T: .5, A: .45, v: 4, kind: 'across' }), leap('jump_down', { z: 1.3, y0: 1.2, T: .42, A: .12, v: 1.7, kind: 'down', boxes: [[-9, .3, 1.2]] }), leap('hop', { z: .7, T: .41, A: .58, v: 1.7, kind: 'hop' }), leap('climb_up_edge', { z: 1.4, y: 1.9, T: 1, A: 0, v: 1.7, kind: 'climb', wz: .66, h0: .55, boxes: [[.9, 9, 1.9]] }), leap('climb_high', { z: 1.4, y: 3.4, T: 1.9, A: 0, v: 1.7, kind: 'climb', wz: .66, h0: .55, boxes: [[.9, 9, 3.4]] }),
+  hold('sit', 8, act('sit')), hold('look_around', 8, act('look')), { ...hold('watch_sitting', 8, act('watch')), f: (t, c) => Object.assign(c, t < -3.5 ? act('sit') : act('watch')) }, hold('watch_standing', 8, act('watch')), hold('cower', 5, act('cower')), { name: 'groom', dur: 4.2, loop: true, blend: .5, warm: 4.45, f: (t, c) => Object.assign(c, act('groom')) },
+  { name: 'scratch_ear', dur: 3, loop: true, blend: .5, warm: 5, f: (t, c) => Object.assign(c, t < -4.6 ? act('sit') : t < -4.2 ? {} : act('groom')) }, { name: 'stretch', dur: 2.7, warm: 1, f: (t, c) => { if (t >= 0 && t < 2.4) Object.assign(c, act('stretch', { actT: 2.4 })); } },
+  hold('rest', 8, { state: 'rest' }), { name: 'lie_down_to_sleep', dur: 3, warm: 1, f: (t, c) => { if (t >= 0) c.state = 'sleep'; } }, hold('sleep', 8, { state: 'sleep' }, { warm: 6 }), { name: 'wake_up', dur: 1.5, warm: 5, f: (t, c) => { if (t < 0) c.state = 'sleep'; } }, hold('eat', 4, { state: 'eat', look: { x: 0, y: .02, z: .45 } }, { blend: .5 }), hold('sniff', 3, { state: 'sniff' }, { blend: .5, warm: 1.5 }), { name: 'sit_down', dur: 1.2, warm: 1, f: (t, c) => { if (t >= 0) Object.assign(c, act('sit')); } }, { name: 'stand_up', dur: 1, warm: 3, f: (t, c) => { if (t < 0) Object.assign(c, act('sit')); } },
+];
+const hero = { name: 'characters/cat_hero', density: 700, setup({ scene }) {
+  let A, c, sim, key = '', st, boxes, n = 0; const nav = { ground(x, z, y) { let b = 0; for (const e of boxes) if (z >= e[0] && z <= e[1] && e[2] <= y + .32) b = max(b, e[2]); return b; } };
+  // every third act of a kind is another one (scratching for licking): start each clip at a multiple of three
+  const start = q => { A?.clear(); A ||= createCats(scene); c = mkCat(); st = 0; boxes = q?.boxes || []; sim = { cat: c, cats: [], level: { nav } }; const m = step(), s = step((t, c) => Object.assign(c, act('sit'))); for (m(0, 1 / 60, 0); n % 3; m(0, 1 / 60, 0)) s(0, 1 / 60, 0); A.clear(); }, step = f => (t, dt, abs) => { Object.assign(c, { ...mkCat(), x: c.x, z: c.z }); f?.(t, c); const k = c.state + c.act; st = k === key ? st + dt : 0; if (k !== key && c.state === 'act') n++; key = k; c.st = st; c.gy = c.y; A.update(dt, abs, sim); };
+  start(); return { rest() { start(); const s = step(); for (let i = 0; i < 90; i++) s(0, 1 / 60, i / 60); }, origin: () => at(c.x, 0, c.z, c.face), rig, nameOf: o => o.parent?.isSkinnedMesh ? 'whiskers' : 'cat', clips: CLIPS.map(q => ({ ...q, start: () => start(q), step: step(q.f) })) };
+} };
+export const COAT = ['black', 'blue_grey', 'brown_tabby', 'black_and_white', 'white_patched'];
+const rival = coat => ({ name: 'characters/cat_rival_' + COAT[coat], density: 700, setup({ scene }) {
+  let A, q, sim; const start = () => { A?.clear(); A ||= createCats(scene); q = { x: 0, y: 0, z: 0, face: 0, state: 'rest', act: 'sit', t: 0, v: 0, gait: 0, coat, seed: coat * 2 + 1 }; sim = { cat: { ...mkCat(), hidden: true, z: 12 }, cats: [q], level: { nav: { ground: () => 0 } } }; };
+  const step = (more, v = 0, d = 12) => (t, dt, abs) => { const m = typeof more === 'function' ? more(t) : more; if (m.state && m.state !== q.state) q.t = 0; else q.t += dt; Object.assign(q, m); q.v = v; q.z += v * dt; q.gait += v * dt; sim.cat.z = q.z + d; A.update(dt, abs, sim); };
+  const pose = (name, act, dur, d, o) => ({ name, dur, loop: true, blend: 1, warm: 4, start, step: step({ state: 'rest', act }, 0, d), ...o });
+  start(); return { rest() { start(); const s = step({ act: 'look' }); for (let i = 0; i < 120; i++) s(0, 1 / 60, i / 60); }, origin: () => at(0, 0, q.z), rig, nameOf: () => 'cat', clips: [pose('sit', 'sit', 8), pose('sit_watching', 'sit', 6, 5.5), pose('loaf', 'loaf', 8), pose('look_around', 'look', 8), pose('groom', 'groom', 4.2, 12, { blend: .5, warm: 4.45 }), { name: 'threaten', dur: 4, loop: true, blend: .6, warm: 3, start, step: step({ state: 'warn' }, 0, 3) }, { name: 'threaten_swipe', dur: 1.2, warm: 1, start, step: step(t => ({ state: t < 0 ? 'rest' : 'warn', act: 'look' }), 0, 1.4) }, { name: 'walk_away', dur: period(1.7), loop: true, blend: .12, warm: 3, start, step: step({ state: 'leave' }, 1.7), extras: { speed: 1.7 } }] };
+} });
+export const cats = () => [hero, ...COAT.map((_, i) => rival(i))];

@@ -1,0 +1,4 @@
+// CONTAINMENT ASCENT: what there is to export and how each thing is brought to life.
+import { uniforms } from '@game/shared'; import { survivor } from './containment-ascent/survivor.js'; import { creatures } from './containment-ascent/creatures.js'; import { bosses } from './containment-ascent/bosses.js'; import { props } from './containment-ascent/props.js'; import { architecture } from './containment-ascent/architecture.js';
+import { items } from './containment-ascent/items.js'; import { textures, textureNames } from './containment-ascent/textures.js'; import { sounds } from './containment-ascent/sounds.js'; import { maps } from './containment-ascent/maps.js';
+export default { title: 'CONTAINMENT ASCENT', uniforms, density: 220, metresPerUnit: 1, async models() { return [...survivor(), ...creatures(), ...bosses(), ...props(), ...architecture(), ...items()]; }, sounds, textures, textureNames, maps };

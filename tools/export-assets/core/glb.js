@@ -1,0 +1,13 @@
+// Minimal writer for binary glTF 2.0.
+const CT = new Map([[Int8Array, 5120], [Uint8Array, 5121], [Int16Array, 5122], [Uint16Array, 5123], [Uint32Array, 5125], [Float32Array, 5126]]), TY = { 1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4', 16: 'MAT4' };
+export class Glb {
+  constructor(extras) { this.j = { asset: { version: '2.0', generator: 'one-shot-game-tests export-assets', copyright: 'Public domain (Unlicense)', extras }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [], textures: [], images: [], samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }], skins: [], animations: [], accessors: [], bufferViews: [], buffers: [] }; this.bin = []; this.n = 0; this.ext = new Set(); }
+  view(data, target) { const b = new Uint8Array(data.buffer, data.byteOffset, data.byteLength), v = { buffer: 0, byteOffset: this.n, byteLength: b.length }; if (target) v.target = target; this.bin.push(b); this.n += b.length; const p = -this.n & 3; if (p) { this.bin.push(new Uint8Array(p)); this.n += p; } return this.j.bufferViews.push(v) - 1; }
+  acc(data, size, { target, minmax = false, normalized = false } = {}) { const a = { bufferView: this.view(data, target), componentType: CT.get(data.constructor), count: data.length / size, type: TY[size] }; if (normalized) a.normalized = true; if (minmax) { a.min = Array(size).fill(Infinity); a.max = Array(size).fill(-Infinity); for (let i = 0; i < data.length; i++) { const k = i % size; if (data[i] < a.min[k]) a.min[k] = data[i]; if (data[i] > a.max[k]) a.max[k] = data[i]; } } return this.j.accessors.push(a) - 1; }
+  add(list, o) { return this.j[list].push(o) - 1; }
+  image(bytes, name) { const i = this.add('images', { bufferView: this.view(bytes), mimeType: 'image/png', name }); return this.add('textures', { sampler: 0, source: i, name }); }
+  end() {
+    const j = this.j; j.buffers = [{ byteLength: this.n }]; if (this.ext.size) j.extensionsUsed = [...this.ext]; for (const k in j) if (Array.isArray(j[k]) && !j[k].length) delete j[k]; if (!j.textures) delete j.samplers;
+    let s = new TextEncoder().encode(JSON.stringify(j)); const p = -s.length & 3; if (p) { const q = new Uint8Array(s.length + p).fill(32); q.set(s); s = q; } const o = new Uint8Array(28 + s.length + this.n), v = new DataView(o.buffer); v.setUint32(0, 0x46546c67, true); v.setUint32(4, 2, true); v.setUint32(8, o.length, true); v.setUint32(12, s.length, true); v.setUint32(16, 0x4e4f534a, true); o.set(s, 20); let q = 20 + s.length; v.setUint32(q, this.n, true); v.setUint32(q + 4, 0x4e4942, true); q += 8; for (const b of this.bin) { o.set(b, q); q += b.length; } return o;
+  }
+}

@@ -1,0 +1,148 @@
+# Asset export
+
+Writes the 3D models, textures, sounds and maps of the four games to ordinary files. The games contain no asset files: everything is built by code and drawn by shaders. This tool runs that code in Chrome, records what it does and saves the result.
+
+| Output | Format | Contents |
+| --- | --- | --- |
+| Models | GLB (glTF 2.0) | geometry, materials, textures, skeleton, animations |
+| Model textures | PNG | the maps inside each GLB, also as separate files |
+| Game textures | PNG | the textures the games' materials sample, one file per layer; written while models are exported, for the models of that run |
+| Sounds | WAV (48 kHz, 24 bit) and MP3 (320 kbit/s) | every effect, loop, ambience and piece of music |
+| Maps | JSON and GLB | every level: ground and buildings as geometry, everything else as placements of the exported models, with lights, collision boxes and the generator's own data |
+
+GLB opens in Blender, Unity, Unreal, Godot and three.js. Skeletons, keyframes and textures survive the import.
+
+## Usage
+
+Needs Node 20 or newer, Chrome, and ffmpeg for the MP3 files.
+
+```
+cd tools/export-assets
+npm install
+node export.mjs                                    # all games, into asset-dump/ at the top of the repository
+node export.mjs iron-exodus cats-way-home          # some games
+node export.mjs last-lamplighter --only man,cat    # only names that contain one of these
+node export.mjs --list                             # show what there is
+```
+
+| Option | Effect |
+| --- | --- |
+| `--out <folder>` | another output folder |
+| `--only <text,...>` | only models, sounds and maps whose name contains one of the texts |
+| `--what <list>` | any of `models,textures,sounds,maps` |
+| `--seeds <n>` | how many versions of every map (1); the games build their levels from a seed |
+| `--seed <n,...>` | maps for exactly these level seeds, e.g. to get the level you are standing in |
+| `--density <factor>` | more or fewer texture pixels, `2` = twice the width and height |
+| `--max-size <pixels>` | largest texture side (4096); bigger models get several textures |
+| `--metres` | scale the models to real metres instead of the games' units |
+| `--normalize` | bring every sound to the same peak instead of the game's own loudness |
+| `--no-pngs` | no separate PNG copies of the textures inside the GLB files |
+| `--no-mp3` | WAV only |
+| `--jobs <n>` | browser tabs working side by side (3) |
+
+All four games together come to about 15 GB and took 18 minutes on a fast desktop PC (`--jobs 5`). `--no-pngs`, `--no-mp3` and a lower `--density` make the output smaller.
+
+Set `$CHROME` to use another browser. Every run updates `manifest.json` in the folder of the game: names, sizes, bones, clips with their lengths, and sounds.
+
+## What is in a model
+
+- **Units:** y up, front towards +z, in the game's own units unless `--metres` is given.
+- **Textures:** the colours in the games are calculated in shaders, so the tool runs those shaders over a new UV layout and stores colour, roughness and metalness, normal and glow. A map that would be one flat value is stored as a number instead.
+- **Skeletons:** kept with bone names, hierarchy and weights. The games move their bones by code, so each movement is sampled at 30 frames per second and stored as keyframes. Keys that make no difference are left out.
+- **Rigid parts** such as wheels and gun barrels are nodes with their own keyframes.
+- **Shapes made in shaders** (blobs, wings, growing plants) become morph targets.
+- **Clips** stay in place. Clips that travel carry `speed`, in units per second, in their `extras`. Loops end where they begin; `extras.loop` marks them.
+
+## Maps
+
+The games build their levels at run time from a level number and a seed. The tool calls the same generator and writes one file per level, `maps/<level>.json`, plus the geometry that exists only on that map in `maps/<level>/*.glb`. With `--seeds 3` there are three versions of every level.
+
+```
+node view-maps.mjs            # rebuilds the exported maps in the browser, from the files alone
+```
+
+`viewer/load-map.js` is the loader behind that page. It is short and depends only on three.js, so it can be copied or serve as a model for another engine.
+
+| Key | |
+| --- | --- |
+| `game`, `name`, `levelIndex`, `seed` | which map this is |
+| `up`, `modelScale`, `metresPerUnit` | y is up; with `--metres`, `modelScale` is what lengths in `level` have to be multiplied by |
+| `static` | `[{ name, file }]`: geometry already in place, load it at the origin |
+| `placements` | `[{ model, file, position, rotation, scale, kind, layer, id, from, clip }]`: rotation in radians, order XYZ; `clip` is the animation that runs there; `from` points to the entry in `level`; `model` is null when nothing in the dump stands for it |
+| `lights` | `[{ kind, position, color, intensity, range, from }]` |
+| `colliders` | `[{ min, max, ... }]`: boxes nothing walks through |
+| `floors` | `[{ x0, z0, x1, z1, y, kind }]`: walkable rectangles; `yb` and `axis` where they slope from `y` to `yb` |
+| `points` | named places such as `start` and `exit` |
+| `extra` | what else the game needs, where there is something |
+| `level` | everything the generator made, unchanged and in the game's own units: rooms, routes of people and traffic, triggers, hazards, loot, spawns |
+
+File names are relative to the folder of the game. Colours inside `level` are numbers (`0xRRGGBB`). An object that is used twice is written once; `{ "$ref": "#/level/props/3" }` points to it.
+
+People, animals and enemies stand where they start. What they do afterwards is game code and not part of the map, but their routes and spawn data are in `level`.
+
+## Limits
+
+- A bone is hung on a higher bone when its own parent is stretched unevenly in some clip, because glTF cannot store the resulting shear. The movement stays right; the console mentions it.
+- Outlines, glow sprites, smoke, sparks and other pure effects are left out.
+- Buildings have no backs or undersides where the game never shows them.
+- Lamps, windows and fires are stored lit; set the emissive strength to 0 to switch them off. Their flicker is not animated.
+- Colours the games vary from run to run (paint, clothes, coats) are exported in one version.
+- Small shader-only movements on top of a skeleton (cloth in the wind) are stored at rest.
+
+## Layout
+
+| Path | |
+| --- | --- |
+| `export.mjs` | command line: bundles a game, drives Chrome, checks and saves the files |
+| `core/` | recording, UV layout, baking, GLB, PNG and WAV writers |
+| `view-maps.mjs`, `viewer/` | map viewer and the loader to copy |
+| `games/<game>.js`, `games/<game>/` | the catalogue of a game: what there is and how each thing is brought to life |
+
+`@game/<module>` in a catalogue is a source file of the game, `three` is the tool's own copy.
+
+### A catalogue
+
+```js
+export default {
+  title, uniforms, density,          // uniforms: the game's shared shader uniforms (uTime is set for you); density: texture pixels per unit
+  metresPerUnit,
+  async models() { return [def, ...]; },
+  async sounds() { return [{ name, loop, render: async () => AudioBuffer }, ...]; },
+  async maps() { return [mapDef, ...]; },                                 // see below
+  textures(THREE) { return [{ texture, name, channels, layers }]; },     // optional: textures no model uses
+  textureNames: { uniformName: 'name' },                                  // or { name, channels: ['dirt', ...], layers: [...] }, null = leave out; `normal: [i, j]` = the channels of a normal map (`[i, j, -1]` together with `topDown`), `topDown: true` = drawn with the first row on top, `by: { layerName: {...} }` = other options for single layers; or a function (texture, materialKey) => name, spec or null
+};
+```
+
+A model definition is `{ name: 'characters/x', density, setup({ scene, THREE }) }`. `setup` puts the thing into the scene and returns:
+
+| Key | |
+| --- | --- |
+| `rest()` | brings it into the pose the textures are painted in |
+| `clips` | `[{ name, dur, loop, start(), step(t, dt, absoluteTime), ... }]`, see below |
+| `origin()` | matrix of the thing in the world; it is subtracted, so that walking stays in place |
+| `skip(object)` | true for objects that do not belong to it |
+| `nameOf(object, instance)` | name of a part |
+| `rig(skeleton)` | `{ name, names, parents }` of the bones; `rebind: true` when the bones carry scale or the geometry lies in the space of each bone; `pivots: [[x, y, z] or null]` when bone matrices move a model that is already in place |
+| `deform` | true, or a function of the mesh: the shape changes in the vertex shader, store morph targets; `morphTolerance` in units |
+| `attach(mesh, instance)` | `{ skeleton, bone }`: hang a rigid part on a bone |
+| `wrap(material, mesh)` | `{ glow: 'all' or 'emissive', fragment(source), vertex(source) }`: change what is baked |
+| `uniforms` | values to hold while baking |
+| `outlines`, `additive` | include what is normally left out |
+| `dispose()` | |
+
+Clips: `dur` in seconds, or `{ min, max }` to look for the shortest time after which everything is back where it was (gaits). `warm`: seconds run before the recording (`t` is negative then; 2 for loops). `blend`: seconds over which the end of a loop runs into its beginning. `turn(skeleton, bone)`: matrix a wheel is allowed to be off by after a loop (whole spokes). `spread`: loops of many wheels that never come back together are closed over the whole length. `optional`: no message when nothing moves. `fps` 30, `rate` 60 steps per second. `extras` go into the file.
+
+`still(name, build, options)` in `games/_util.js` makes a definition from a module that returns `{ group, update, dispose }`.
+
+A map definition (`games/last-lamplighter/maps.js` is a complete example):
+
+| Key | |
+| --- | --- |
+| `name`, `level` | file name and number of the level |
+| `make(seed)` | calls the game's generator, returns its level object `L` |
+| `seeds` | seeds to use instead of 1, 7920, ... |
+| `statics` | `[{ name, def(fileName, make) }]`: `def` returns a model definition for geometry of this map; one that turns out empty is left out |
+| `placements(L)` | `[put(model, x, y, z, turn, { id, kind, layer, from, clip, scale, rotation })]` with `put` from `core/map.js` |
+| `lights(L)`, `colliders(L)`, `floors(L)`, `points(L)`, `extra(L)` | the parts of the file, in the game's units |
+| `omit` | paths in `L` that are not written (search grids, caches) |

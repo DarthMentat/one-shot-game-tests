@@ -1,0 +1,33 @@
+// Everything that can be heard: each event of the simulation, the lasting sounds as loops, the ambience of the ten levels, the fight music and the ending.
+import { createAudio } from '@game/audio'; import { LEVELS } from '@game/data'; import { loopOf } from '../../core/sound.js';
+const SR = 48000, HZ = 20, many = (type, key, list, o) => list.map(k => [`${type}_${k}`, { type, [key]: k, ...o }]), BOSS = ['warden', 'matriarch', 'chimera'], bosses = (type, o) => BOSS.map((b, variant) => [`${type}_${b}`, { type, kind: 'boss', variant, ...o }]), LEVEL_OF = [2, 5, 8];
+const EVENTS = [
+  ...['concrete', 'metal', 'water'].flatMap(s => [1, 2, 3].flatMap(n => [[`steps/walk_${s}_${n}`, { type: 'step', surface: s, run: false }, n], [`steps/run_${s}_${n}`, { type: 'step', surface: s, run: true }, n]])),
+  ...[1, 2, 3].map(c => ['swing_' + c, { type: 'swing', combo: c }]), ['hit', { type: 'hit', kind: 'subject' }], ['hit_heavy', { type: 'hit', kind: 'subject', heavy: true }], ['hit_last', { type: 'hit', kind: 'subject', heavy: true, killed: true }],
+  ['blocked', { type: 'blocked' }], ['player_hit', { type: 'playerHit', dmg: 10 }], ['dodge', { type: 'dodge' }], ['flare_swing', { type: 'flareSwing', r: 2 }],
+  ['subject_dies', { type: 'kill', kind: 'subject', r: .42 }], ['vermin_dies', { type: 'kill', kind: 'vermin', r: .3 }], ['amorph_dies', { type: 'kill', kind: 'amorph', r: .62 }], ['amorph_small_dies', { type: 'kill', kind: 'amorph', r: .42 }], ...bosses('bossDie').map(([n, e]) => [n.replace('bossDie_', '') + '_dies', e]),
+  ['amorph_splits', { type: 'split', kind: 'amorph', r: .62 }], ...many('squeal', 'kind', ['vermin', 'subject', 'amorph']), ...bosses('squeal'), ...many('enemy_swing', 'kind', ['vermin', 'subject', 'amorph'], { type: 'enemySwing' }), ...bosses('enemySwing').map(([n, e]) => [n.replace('enemySwing', 'enemy_swing'), e]),
+  ['hop', { type: 'hop', kind: 'amorph' }], ['leap', { type: 'hop', kind: 'amorph', leap: true }], ['land', { type: 'land', r: .62 }], ['land_small', { type: 'land', r: .42 }], ['slam', { type: 'slam', r: 3 }], ['charge_hits_wall', { type: 'chargeHit' }], ['acid_shot', { type: 'shoot' }], ['acid_lands', { type: 'acidLand', r: .6 }],
+  ['credit', { type: 'credit', amount: 5 }], ['med_pickup', { type: 'med' }], ['inject', { type: 'inject' }], ['locker', { type: 'locker' }], ['card_appears', { type: 'keySpawn' }], ['card_taken', { type: 'key' }], ['door_open', { type: 'doorOpen', kind: 'room' }], ['exit_door_open', { type: 'doorOpen', kind: 'stair' }], ['door_close', { type: 'doorClose' }], ['unlock', { type: 'unlock' }],
+  ...many('buy', 'what', ['health', 'blade', 'flare']), ['station_on', { type: 'stationOn' }], ['plate_warning', { type: 'plateWarn' }], ['plate_on', { type: 'plateOn' }], ['saw_hit', { type: 'sawHit' }], ['zap', { type: 'zap' }], ['ascend', { type: 'ascend' }], ...LEVELS.map((l, i) => ['level_start_' + l.label.toLowerCase(), { type: 'levelStart', index: i }]), ['death', { type: 'death' }], ['escape', { type: 'escape' }],
+];
+const world = (i, o) => ({ level: { def: LEVELS[i] }, t: 0, phase: 'play', enemies: [], player: { x: 0, y: 0, z: 0, hp: 80, maxHp: 100, state: 'move', flareBoost: 0 }, ...o });
+/** render `sec` seconds, step(audio, time, dt, n) twenty times a second */
+async function run(sec, seed, step) { const ctx = new OfflineAudioContext(2, Math.ceil(sec * SR), SR), a = createAudio({ context: ctx, seed }); await a.enable(); for (let i = 1; i < sec * HZ - 1; i++) ctx.suspend(i / HZ).then(() => { step(a, ctx.currentTime, 1 / HZ, i); ctx.resume(); }); return { ctx, buf: await ctx.startRendering() }; }
+/** without a player and a level there is no ambience, and the flare stays silent */
+const once = (ev, seed) => run(9, seed, (a, t, dt, n) => { if (n === 1) a.onEvent({ x: 0, y: 0, z: 0, ...ev }, ev.kind === 'boss' ? { enemies: [{ kind: 'boss', variant: ev.variant, hp: 9 }] } : null); }).then(r => r.buf);
+const loop = async (f, sec, seed, fade, lead) => { const { ctx, buf } = await run(sec + fade + lead, seed, f), n = lead * SR, L = buf.length - n, o = ctx.createBuffer(2, L, SR); for (let c = 0; c < 2; c++) o.copyToChannel(buf.getChannelData(c).subarray(n), c); return loopOf(ctx, o, fade); };
+/** what the player carries, without a level around */
+const bare = o => { const s = world(0, o); s.level = null; return s; }, foe = (kind, o) => ({ kind, x: 3, z: 0, hp: 5, aware: false, state: 'idle', variant: 0, ...o });
+const STATES = { flare: () => bare(), flare_swung: () => { const s = bare(); s.player.flareBoost = 1; return s; }, flare_and_blade_near_enemy: () => bare({ enemies: [foe('subject')] }), flare_and_blade_attack: () => { const s = bare({ enemies: [foe('subject')] }); s.player.state = 'attack'; return s; }, flare_dropped: () => { const s = bare(); s.player.state = 'dead'; return s; } };
+const FIGHT = { fight: () => ({ enemies: [1, 2, 3].map(i => foe('subject', { x: 2 + i, aware: true, state: 'chase' })) }), boss: v => ({ enemies: [foe('boss', { aware: true, state: 'chase', variant: v })] }) };
+/** the fight layer follows the player's surroundings, so the ambience and the burning flare are in the recording, as in the game; the lengths are whole numbers of its bars */
+const music = (name, i, o, pulses) => ({ name: 'music/' + name, loop: true, render: () => { const s = world(i, o); return loop((a, t, dt) => a.update(dt, t, s), pulses, 5 + i, 3, 8); } });
+export const sounds = () => [
+  ...EVENTS.map(([name, ev, seed = 7]) => ({ name: name.includes('/') ? name : 'events/' + name, render: () => once(ev, seed) })),
+  ...Object.entries(STATES).map(([name, f]) => ({ name: 'loops/' + name, loop: true, render: () => { const s = f(); return loop((a, t, dt) => a.update(dt, t, s), 10, 9, 1.5, 3); } })),
+  ...LEVELS.map((l, i) => ({ name: `ambience/${l.label.toLowerCase()}_${l.theme}`, loop: true, render: () => { const s = world(i, { player: null }); return loop((a, t, dt) => a.update(dt, t, s), 60, 5 + i, 5, 5); } })),
+  ...[['vault', 0], ['flooded', 2], ['genetics', 4], ['reactor', 6], ['admin', 8]].map(([n, i]) => music('fight_' + n, i, FIGHT.fight(), .94 * 40)), ...BOSS.map((b, v) => music('boss_' + b, LEVEL_OF[v], FIGHT.boss(v), .72 * 56)),
+  { name: 'music/escape', render: () => { const s = world(9, { player: null }); return run(75, 8, (a, t, dt, n) => { if (n === 20) { s.phase = 'escaped'; a.onEvent({ type: 'escape', x: 0, y: 0, z: 0 }, s); } a.update(dt, t, s); }).then(r => r.buf); } },
+  { name: 'ambience/outside', loop: true, render: () => { const s = world(9, { player: null, phase: 'escaped' }); return loop((a, t, dt) => a.update(dt, t, s), 60, 8, 6, 9); } },
+];

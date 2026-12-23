@@ -1,0 +1,18 @@
+// Stray cats (skeleton), pigeons and the loose things in the street (shapes made in shaders: morph targets).
+import { createAnimals } from '@game/animals'; import { COATS } from '@game/animals_catmodel'; import { THREE } from '@game/shared'; import { at } from '../_util.js';
+const LEG = ['front_L', 'front_R', 'hind_L', 'hind_R'], NAMES = ['pelvis', 'loin_1', 'loin_2', 'thorax', 'chest', 'neck_1', 'neck_2', 'head', 'jaw', 'ear_L', 'ear_R'], PAR = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 7, 7];
+LEG.forEach((l, i) => { const f = i < 2, s = f ? ['shoulder_blade', 'upper_arm', 'forearm', 'paw', 'toes'] : ['thigh', 'shank', 'paw', 'toes'], o = [11, 16, 21, 25][i]; s.forEach((n, k) => { NAMES[o + k] = l + '_' + n; PAR[o + k] = k ? o + k - 1 : f ? 4 : 0; }); }); for (let i = 0; i < 9; i++) { NAMES[29 + i] = 'tail_' + (i + 1); PAR[29 + i] = i ? 28 + i : 0; }
+const world = o => ({ level: { hAt: () => 0 }, man: { x: 0, y: 0, z: 9 }, cats: [], pigeons: [], loose: [], ...o });
+const cat = i => ({ name: 'animals/cat_' + (i + 1), density: 700, setup({ scene }) {
+  let A, q, sim; const start = () => { A?.clear(); A ||= createAnimals(scene); q = { x: 0, y: 0, z: 0, face: 0, v: 0, gait: 0, state: 'rest', act: 'sit', coat: i, show: 1, t: 0, seed: i * 2, wake: .5 }; sim = world({ cats: [q] }); }; let mesh = null;
+  const step = (act, v = 0, near) => (t, dt, abs) => { q.t += dt; q.state = v ? 'walk' : 'rest'; if (!v) q.act = act; q.v = v; q.z += v * dt; sim.man.z = q.z + (near ? 5 : 12); A.update(dt, abs, sim); }; start(); step('sit')(0, 1 / 60, 0);
+  const hold = (name, act, dur, o) => ({ name, dur, loop: true, blend: 1, warm: 4, start, step: step(act), ...o });
+  return { rest() { start(); const s = step('look'); for (let k = 0; k < 120; k++) s(0, 1 / 60, k / 60); }, origin: () => at(0, 0, q.z), skip: o => o.isInstancedMesh, rig: () => ({ name: 'cat', names: NAMES, parents: PAR, rebind: true }), nameOf: () => 'cat', clips: [hold('sit', 'sit', 8), hold('sit_watching', 'sit', 6, { step: step('sit', 0, 1) }), hold('groom', 'groom', 9), hold('look_around', 'look', 8), hold('loaf', 'loaf', 8), { name: 'walk', dur: { min: .4, max: 4 }, loop: true, blend: .15, warm: 3, start, step: step('', 1.4), extras: { speed: 1.4 } }] };
+} });
+const fly = (key, name, mk, clips, o) => ({ name, density: 700, setup({ scene }) {
+  let A, q, sim; const start = () => { A?.clear(); A ||= createAnimals(scene); q = mk(); sim = world({ [key]: [q] }); }, step = f => (t, dt, abs) => { q.t = (q.t || 0) + dt; f?.(t, q, dt); A.update(dt, abs, sim); }; start();
+  return { deform: true, morphTolerance: .002, rest() { start(); const s = step(); for (let k = 0; k < 30; k++) s(0, 1 / 60, k / 60); }, origin: () => at(q.x, q.y, q.z), skip: o => o.isMesh && (o.isSkinnedMesh || o.count === 0), nameOf: () => name.split('/').pop(), clips: clips.map(c => ({ ...c, start, step: step(c.f) })), ...o };
+} });
+export const animals = () => [...COATS.map((_, i) => cat(i)),
+  fly('pigeons', 'animals/pigeon', () => ({ x: 0, y: 0, z: 0, face: 0, state: 'peck', v: 0, t: 0, show: 1 }), [{ name: 'peck', dur: 1 / .33 * 2, loop: true, blend: .3 }, { name: 'walk', dur: Math.PI * 2 / 15 * 3, loop: true, blend: .1, f: (t, q, dt) => { q.v = .7; q.z += .7 * dt; }, extras: { speed: .7 } }, { name: 'take_off', dur: .6, warm: 1, f: (t, q) => { if (t > 0) q.state = 'fly'; } }, { name: 'fly', dur: Math.PI * 2 / 40 * 6, loop: true, blend: .15, warm: .9, f: (t, q) => { q.state = 'fly'; } }, { name: 'land', dur: 1.8, warm: 0, f: (t, q) => { if (q.state !== 'return') q.t = 0; q.state = 'return'; } }]),
+  ...['papers', 'can', 'leaves', 'bottle', 'apple'].map(kind => fly('loose', 'props/loose_' + kind, () => ({ kind, x: 0, y: 0, z: 0, rot: 0, vx: 0, vz: 0, vy: 0, roll: 0 }), [], { deform: false }))];

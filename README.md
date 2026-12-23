@@ -13,6 +13,10 @@ Move with WASD or the arrow keys, attack with Space (the cat jumps, the lampligh
 
 To play offline, download a game's `index.html` and open it in a browser.
 
+## Export the assets
+
+[`tools/export-assets`](tools/export-assets) writes the models (GLB with skeletons and animations), textures (PNG), sounds (WAV and MP3) and level maps (JSON and GLB) of all four games to ordinary files for other engines and editors.
+
 ## Credits
 
 The first three games are inspired by and use [loktar00's awesome one-shot prompt](https://x.com/loktar00/status/2135188103421657434), which I modified to make them. Follow [@loktar00 on X](https://x.com/loktar00). The Last Lamplighter was invented by an AI agent, which I asked what game it would like to make. The code was written with GitHub Copilot. Rendering uses [three.js](https://threejs.org) (MIT license).

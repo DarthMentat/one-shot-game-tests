@@ -1,0 +1,21 @@
+// Runs in the browser: the exporter's side of one game.
+import * as THREE from 'three'; import game from 'game'; import { exportModel } from './model.js'; import { seenTextures } from './bake.js'; import { dumpTexture } from './textures.js'; import { wav } from './sound.js'; import { mapFile } from './map.js';
+const post = (path, bytes) => fetch('/save?path=' + encodeURIComponent(path), { method: 'POST', body: new Blob([bytes]) }).then(r => { if (!r.ok) throw new Error('save failed: ' + path); });
+const root = n => n.startsWith('maps/') ? n : 'models/' + n; let MAPS = null;
+/** the maps of a game, `count` versions of each (or one for every seed of a list); their own geometry is exported like any model */
+const maps = async count => { const own = Array.isArray(count) && count; if (String(MAPS?.count) !== String(count)) { const list = game.maps ? await game.maps() : []; MAPS = { count, list: list.flatMap(def => Array.from({ length: own ? own.length : count }, (_, i) => ({ def, seed: own ? own[i] : def.seeds?.[i] ?? i * 7919 + 1, name: `maps/${def.name}${own ? '_seed' + own[i] : count > 1 ? '_' + (i + 1) : ''}` }))) }; } return MAPS.list; };
+const parts = async count => (await maps(count)).flatMap(m => m.def.statics.map(s => s.def(`${m.name}/${s.name}`, () => m.def.make(m.seed))));
+let MODELS = null, SOUNDS = null; const models = async () => MODELS ||= await game.models(), sounds = async () => SOUNDS ||= game.sounds ? await game.sounds() : [];
+window.XP = {
+  async list(count = 1) { return { maps: (await maps(count)).map(m => ({ name: m.name, seed: m.seed, statics: m.def.statics.map(s => `${m.name}/${s.name}`) })), title: game.title, models: (await models()).map(m => m.name), sounds: (await sounds()).map(s => s.name) }; },
+  async model(name, o = {}) { const def = name.startsWith('maps/') ? (await parts(o.seeds || 1)).find(m => m.name === name) : (await models()).find(m => m.name === name), t0 = performance.now(), r = await exportModel(def, { density: game.density, uniforms: game.uniforms, info: game, ...o }).catch(e => { if (o.optional && e.message === 'nothing to export') return null; throw e; }); if (!r) return { name, empty: true }; await post(`${root(name)}.glb`, r.bytes); if (!o.noMaps) for (const f of r.files) await post(`${root(name)}_maps/${f.name}.png`, f.bytes); r.report.ms = Math.round(performance.now() - t0); r.report.bytes = r.bytes.length; return r.report; },
+  async map(name, o = {}) { const m = (await maps(o.seeds || 1)).find(q => q.name === name), k = o.metres ? game.metresPerUnit || 1 : 1, f = mapFile(game, m.def, name, m.seed, k, o.empty); await post(`${name}.json`, new TextEncoder().encode(JSON.stringify(f))); return { name, title: f.name, level: f.levelIndex, seed: m.seed, file: `${name}.json`, static: f.static.map(s => s.file), placements: f.placements.length, lights: f.lights.length, used: [...new Set(f.placements.map(p => p.model).filter(Boolean))], unmodelled: [...new Set(f.placements.filter(p => !p.model).map(p => p.kind))] }; },
+  /** the textures met so far, plus those the game's catalogue lists itself */
+  async textures() {
+    const out = [], used = new Set(), put = async (tex, name, o) => { for (const f of await dumpTexture(tex, name, o)) { if (used.has(f.name)) continue; used.add(f.name); await post(`textures/${f.name}.png`, f.bytes); out.push({ name: f.name, size: f.size }); } };
+    if (game.textures) for (const t of await game.textures(THREE)) { t.texture.xDone = true; await put(t.texture, t.name, t); }
+    const n = {}; for (const [t, w] of seenTextures) { if (t.xDone) continue; let q = game.textureNames?.[w.uniform]; if (typeof q === 'function') q = q(t, w.material); if (q === null) continue; const o = typeof q === 'string' ? { name: q } : q || { name: w.uniform }; let nm = o.name; n[nm] = (n[nm] || 0) + 1; if (n[nm] > 1) nm += '_' + n[nm]; await put(t, nm, o); } return out;
+  },
+  async sound(name, o = {}) { const d = (await sounds()).find(s => s.name === name), b = await d.render(), w = wav(b, { ...d, ...o }); await post(`sounds/wav/${name}.wav`, w.bytes); return { name, seconds: +w.seconds.toFixed(3), peak: +w.peak.toFixed(4), loop: !!d.loop, channels: b.numberOfChannels, rate: b.sampleRate }; },
+};
+window.ready = true;

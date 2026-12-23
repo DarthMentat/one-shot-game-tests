@@ -1,0 +1,13 @@
+// Street furniture and goods, each kind in all its variants. `open` = lids and gates, `grow` = what light does to plants.
+import { createProps, PROP_KINDS } from '@game/props'; import { PROPS, LEVELS } from '@game/shared'; import { still } from '../_util.js';
+const PLANTS = new Set(['hedge', 'urn', 'planter', 'tree']), OPEN = new Set(['gate', 'supply']), SZ = { gate: [{ w: 3.5, h: 3, d: .3 }, { w: 3.2, h: 3, d: .3, exit: true }], rail: [{ w: 3, h: 1.1, d: .14 }] };
+// what a district changes: goods, flowers, notices. [theme of the level, name of the variant that is used there]
+const BY = { baskets: { docks: 'docks', _: 'market' }, handcart: { docks: 'docks', market: 'market', _: 'oldtown' }, planter: { market: 'market', railway: 'railway', _: 'gardens' }, tree: { oldtown: 'oldtown', _: 'gardens' }, column: { railway: 'railway', _: 'observatory' } }, HOME = { rubble: 'oldtown', luggage: 'railway' };
+export const propName = (kind, v, theme) => `props/${kind}${BY[kind] ? '_' + (BY[kind][theme] || BY[kind]._) : ''}_${v % 3 + 1}`;
+const make = (kind, v, theme, o = {}) => {
+  const P = PROPS[kind], name = kind === 'gate' ? `props/gate_${o.exit ? 'exit_' + theme : theme + '_' + (v + 1)}` : propName(kind, v, theme), D = LEVELS.find(l => l.theme === theme); let L, p;
+  const build = () => { p = { id: 101, kind, variant: v, seed: 4321 + v * 7919 + kind.length * 131, x: 0, y: 0, z: 0, rot: 0, band: 0, w: P.w, d: P.d, h: P.h, open: 0, thing: 7, ...o }; L = { def: D, axis: 'N', props: [p], byId: new Map([[7, { id: 7, done: false }]]), bands: [{ x0: -99, x1: 99, z0: -99, z1: 99, life: 1 }], finale: {}, lamps: [], passages: [] }; if (kind === 'stove') L.lamps.push({ id: 900, kind: 'fire', prop: 101, x: 0, y: 1.2, z: .8, color: D.lamp, intensity: 9, range: 9, flicker: .2, seed: 3, level: 1, on: 1, power: 1 }); return createProps().build(L); };
+  const open = k => () => { p.open = k; L.byId.get(7).done = k > .5; }, clips = []; if (OPEN.has(kind)) clips.push({ name: 'open', dur: 1.6, warm: 1, set: t => open(t > 0 ? Math.min(1, t / 1.1) : 0)() }, { name: 'close', dur: 1.6, warm: 2, set: t => open(t > 0 ? Math.max(0, 1 - t / 1.1) : 1)() }); if (PLANTS.has(kind)) clips.push({ name: 'grow', dur: 3, warm: 1, set: t => { L.bands[0].life = Math.max(0, Math.min(1, t / 2.6)); } });
+  return still(name, build, { density: kind === 'tree' ? 110 : 200, clips, warm: .5, set: () => { L.bands[0].life = 1; open(0)(); }, more: { deform: PLANTS.has(kind), nameOf: o => o.name || kind } });
+};
+export const props = () => PROP_KINDS.flatMap(k => (k === 'gate' ? LEVELS.map(l => l.theme) : BY[k] ? Object.values(BY[k]) : [HOME[k] || 'market']).flatMap(th => (SZ[k] || [{}]).flatMap(q => Array.from({ length: q.exit ? 1 : 3 }, (_, v) => make(k, v, th, q)))));
