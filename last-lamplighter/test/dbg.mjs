@@ -1,0 +1,6 @@
+import { Sim } from '../src/sim.js';
+const [seed, dist, secs] = process.argv.slice(2).map(Number); const s = new Sim(seed); let n = 0; while (s.district < dist && n++ < 60 * 1500) { s.step(1 / 60); s.events.length = 0; }
+for (let i = 0; i < 60 * (secs || 250) && s.district === dist; i++) { s.step(1 / 60); s.events.length = 0; }
+const L = s.level, m = s.man, nav = s.nav; console.log('d', s.district, 'man', m.x.toFixed(1), m.z.toFixed(1), m.state, 'finale', L.finale.state, L.finale.k, 'exit', L.exit && JSON.stringify({ x: L.exit.x, z: L.exit.z, open: L.exit.open }), 'axis', L.axis, 'label', s.ai.label);
+nav.search(nav.near(m.x, m.z), -1, s.ai.costs(true)); for (const t of L.things) if (!t.done && !['oil', 'rest', 'bench'].includes(t.kind)) console.log(t.id, t.kind, t.sub, 'band', t.band, 'needs', t.needs.map(i => i + (L.byId.get(i).done ? '+' : '-')).join(), 'usable', s.usable(t), 'dist', nav.dist(nav.near(t.use.x, t.use.z, 1)).toFixed(1), 'auto', !!t.auto, 'tried', s.ai.tried.get(t.id), t.x.toFixed(1), t.z.toFixed(1));
+for (const h of L.hollows) console.log('hollow', h.state, h.k.toFixed(2), h.x0.toFixed(1), h.z0.toFixed(1), 'r', h.r, 'need', h.need.map(i => i + (L.byId.get(i).done ? '+' : '-')).join(), 'S', s.field.at(h.x0, h.z0).toFixed(2), 'swivel', h.swivel); if (L.exit) console.log('exit dist', nav.dist(nav.near(L.exit.x, L.exit.z, 1)));

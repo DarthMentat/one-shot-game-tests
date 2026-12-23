@@ -1,0 +1,5 @@
+// Landmarks in the real level. S.see(district, seed, what, restore, zoom) looks at the first lot of that kind (or the n-th: 'station:3'); 'edge' = the parapet of the summit.
+import { stage } from './stage.js'; import { createLandmarks } from '../src/landmarks.js'; import { createSky } from '../src/sky.js'; import { createCity } from '../src/city.js';
+stage({ district: 2, seed: 7, restore: 0, warm: 1, landmarks: createLandmarks, sky: createSky, city: createCity, ...(window.OPTS || {}) });
+const S = window.S;
+S.see = (district, seed, what = 'tower', restore = 0, zoom = 1, o = {}) => { const [k, i] = what.split(':'); S.go({ district, seed, restore, zoom, freeze: true, warm: restore ? 14 : 1, look: s => { const L = s.level; if (k === 'man') return s.man; if (k === 'edge') { const W = L.axis === 'W', b = L.bands[2]; return W ? { x: (b.x0 + b.x1) / 2, y: b.y, z: b.z0 } : { x: b.x0, y: b.y, z: (b.z0 + b.z1) / 2 }; } const l = L.lots.filter(l => l.kind === k)[+i || 0]; return l && { x: (l.x0 + l.x1) / 2 + (o.dx || 0), y: (l.y || 0) + (o.dy || 0), z: (l.z0 + l.z1) / 2 + (o.dz || 0) }; }, ...o }); return S.level.lots.filter(l => l.kind === k).length; };

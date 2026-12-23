@@ -1,0 +1,74 @@
+// Paints the far-off city of the summit view into one data texture (canvas 2D). Not colours but facts, the shader in sky.js turns them into night, dawn and morning:
+//   r = nearness of the thing (0 = sky, 40 far .. 250 near) | g = how much it faces the rising sun (sun = left) | b = 0 or a lit window (20..219: when it goes out in the morning), 235 = water | a = warm glow of the streets
+// Units: 540 = height of the screen; `S` = pixels per unit, so that one texel is exactly one pixel of the low resolution picture.
+import { RNG, TAU, clamp, lerp } from './shared.js';
+
+export const PAN_W = 1024, PAN_H = 420, HORIZON = 92, SUN_X = 196;
+
+export function paintCity(seed, S) {
+  const W = Math.round(PAN_W * S), H = Math.round(PAN_H * S), rng = new RNG(seed ^ 0x5a17), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); };
+  const g = mk(W, H), lights = [], glows = []; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.scale(S, S); let near = 60;
+  const col = lit => { g.fillStyle = `rgb(${near | 0},${clamp(lit, 0, 1) * 255 | 0},0)`; }, R = (a, b) => rng.range(a, b);
+  const poly = (lit, ...p) => { for (const o of [-PAN_W, 0, PAN_W]) { let a = 1e9, b = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); b = Math.max(b, p[i]); } if (b + o < 0 || a + o > PAN_W) continue; col(lit); g.beginPath(); g.moveTo(p[0] + o, p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i] + o, p[i + 1]); g.fill(); } };
+  const rect = (lit, x, y, w, h) => poly(lit, x, y, x + w, y, x + w, y + h, x, y + h), line = (x0, y0, x1, y1, w = .7, lit = .12) => { const l = Math.hypot(x1 - x0, y1 - y0) || 1, a = -(y1 - y0) / l * w / 2, b = (x1 - x0) / l * w / 2; poly(lit, x0 + a, y0 + b, x1 + a, y1 + b, x1 - a, y1 - b, x0 - a, y0 - b); };
+  const win = (x, y, p = 1, big = 0) => { if (rng.chance(p)) lights.push([x, y, 20 + rng.int(0, 199), big]); }, glow = (x, y, r, k) => glows.push([x, y, r, k]);
+  const water = (...p) => { g.fillStyle = `rgb(${near | 0},0,235)`; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.fill(); };
+  const dome = (x, y, r, k = 1) => { for (let i = 0; i < 6; i++) { const a = Math.PI * i / 6, b = Math.PI * (i + 1) / 6; poly(.95 - i * .16, x - Math.cos(a) * r, y - Math.sin(a) * r * k, x - Math.cos(b) * r, y - Math.sin(b) * r * k, x, y); } };
+
+  // ---- buildings: a small box seen a little from the left and above: lit flank, dark front, roof
+  const lampOf = (x, y, w, h, s, p) => { const nx = Math.max(1, Math.round(w / (3.1 * Math.max(.75, s)))), ny = Math.max(1, Math.round(h / (4.4 * Math.max(.75, s)))); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) win(x + (i + .5) * w / nx, y - h + (j + .45) * h / ny, p, s > 1.05); };
+  const house = (x, y, s, o = {}) => {
+    const w = (o.w || R(8, 17)) * s, h = (o.h || (rng.chance(.14) ? R(16, 23) : R(6, 15))) * s, f = R(2.5, 5) * s, r = R(3.5, 7) * s, e = R(-.05, .05); rect(.1 + e, x, y - h, w, h + 4 * s); poly(.62 + e, x, y - h, x - f, y - h - f * .45, x - f, y + 2 * s, x, y + 4 * s);
+    const k = o.k ?? rng.int(0, 3); if (k === 0) { poly(.86 + e, x - f, y - h - f * .45, x, y - h, x + w * .5, y - h - r, x + w * .5 - f, y - h - r - f * .45); poly(.16 + e, x, y - h, x + w, y - h, x + w * .5, y - h - r); poly(.3 + e, x + w * .5, y - h - r, x + w, y - h, x + w * .5 - f * .2, y - h - r); } // gable to the front
+    else if (k === 1) { poly(.42 + e, x - .6 * s, y - h, x + w + .6 * s, y - h, x + w - f * .8, y - h - r, x - f * .8, y - h - r); poly(.8 + e, x, y - h, x - f * .8, y - h - r, x - f, y - h - f * .45); } // ridge along
+    else if (k === 2) { poly(.5 + e, x, y - h, x + w, y - h, x + w - f, y - h - f * .45, x - f, y - h - f * .45); rect(.16, x, y - h - .9 * s, w, 1 * s); } // flat
+    else { poly(.4 + e, x, y - h, x + w, y - h, x + w - f, y - h - r, x + f * .4, y - h - r); poly(.85 + e, x, y - h, x + f * .4, y - h - r, x - f, y - h - f * .45); } // hipped
+    for (let n = rng.int(0, 2); n--;) { const c = x + R(.1, .85) * w; rect(.3, c, y - h - r - R(1, 3) * s, 1.5 * s, 4 * s); rect(.9, c - .5 * s, y - h - r - 1 * s, .6 * s, 2.4 * s); }
+    lampOf(x, y, w, h, s, o.p ?? (s < .6 ? .16 : .3)); return h + r;
+  };
+  const spire = (x, y, s, H = 34) => { const w = R(5, 7) * s, h = H * .5 * s; rect(.12, x, y - h, w, h + 3 * s); poly(.7, x, y - h, x - w * .4, y - h - s, x - w * .4, y, x, y); const cx = x + w * .4, t = y - h - H * .62 * s; poly(.95, x - w * .45, y - h, cx, y - h + .5 * s, cx, t); poly(.14, cx, y - h + .5 * s, x + w * 1.05, y - h, cx, t); line(cx, t + s, cx, t - 3 * s, Math.max(.6, .5 * s)); win(x + w * .5, y - h * .75, .9, 1); };
+  const cathedral = (x, y, s) => { const w = 34 * s, h = 13 * s; rect(.1, x, y - h, w, h + 4 * s); poly(.45, x - s, y - h, x + w, y - h, x + w - 4 * s, y - h - 9 * s, x - 3 * s, y - h - 9 * s); for (let i = 0; i < 6; i++) win(x + (i + .5) * w / 6, y - h * .55, .9, 1); rect(.14, x + w * .52, y - h - 15 * s, 10 * s, 9 * s); poly(.75, x + w * .52, y - h - 15 * s, x + w * .52 - 2.5 * s, y - h - 16 * s, x + w * .52 - 2.5 * s, y - h - 7 * s, x + w * .52, y - h - 6 * s); dome(x + w * .52 + 4.4 * s, y - h - 15 * s, 6.4 * s, 1.15); line(x + w * .52 + 4.4 * s, y - h - 21 * s, x + w * .52 + 4.4 * s, y - h - 27 * s, .8 * s); spire(x - 5 * s, y, s, 30); spire(x + 4 * s, y + s, s, 30); };
+  const stack = (x, y, s, h = 34) => { poly(.12, x, y, x + .5 * s, y - h * s, x + 2.4 * s, y - h * s, x + 3 * s, y); poly(.85, x, y, x + .5 * s, y - h * s, x + 1.1 * s, y - h * s, x + .9 * s, y); rect(.4, x + .2 * s, y - h * s, 2.5 * s, 1 * s); };
+  const works = (x, y, s) => { const n = rng.int(3, 5); for (let i = 0; i < n; i++) { const a = x + i * 8 * s; rect(.1, a, y - 7 * s, 8 * s, 10 * s); poly(.9, a, y - 7 * s, a + 5.5 * s, y - 12 * s, a + 5.5 * s, y - 7 * s); poly(.12, a + 5.5 * s, y - 12 * s, a + 8 * s, y - 7 * s, a + 5.5 * s, y - 7 * s); win(a + 4 * s, y - 3.5 * s, .75, 1); } stack(x + R(2, 8) * s, y - 6 * s, s, R(26, 38)); if (rng.chance(.6)) stack(x + R(14, 22) * s, y - 6 * s, s, R(22, 30)); return n * 8 * s; };
+  const gasholder = (x, y, s) => { const w = 15 * s, h = 13 * s; rect(.1, x, y - h * .72, w, h * .72 + 3 * s); poly(.8, x, y - h * .72, x + w * .22, y - h * .72, x + w * .22, y + 2 * s, x, y + 2 * s); poly(.55, x, y - h * .72, x + w * .5, y - h * .86, x + w, y - h * .72); for (let i = 0; i <= 5; i++) line(x + i * w / 5, y, x + i * w / 5, y - h * 1.15, .55); line(x, y - h * 1.12, x + w, y - h * 1.12, .55); line(x, y - h * .95, x + w, y - h * .95, .4); };
+  const train = (x, y, s) => { const w = 42 * s; for (let i = 0; i < 2; i++) { const a = x + i * w * .5; for (let j = 0; j < 5; j++) { const p = Math.PI * j / 5, q = Math.PI * (j + 1) / 5, m = a + w * .25, r = w * .25; poly(.92 - j * .17, m - Math.cos(p) * r - 3 * s, y - 5 * s - Math.sin(p) * r * .8 - 2 * s, m - Math.cos(q) * r - 3 * s, y - 5 * s - Math.sin(q) * r * .8 - 2 * s, m - Math.cos(q) * r, y - 5 * s - Math.sin(q) * r * .8, m - Math.cos(p) * r, y - 5 * s - Math.sin(p) * r * .8); poly(.12, m - Math.cos(p) * r, y - 5 * s - Math.sin(p) * r * .8, m - Math.cos(q) * r, y - 5 * s - Math.sin(q) * r * .8, m, y - 5 * s); } rect(.1, a, y - 5 * s, w * .5, 8 * s); for (let j = 0; j < 5; j++) win(a + (j + .7) * w * .1, y - 6.5 * s, .9, 1); } glow(x + w * .5, y - 4 * s, 26 * s, .5); };
+  const clock = (x, y, s) => { const w = 8 * s, h = 30 * s; rect(.13, x, y - h, w, h + 4 * s); poly(.75, x, y - h, x - w * .4, y - h - 1.2 * s, x - w * .4, y, x, y); rect(.3, x - w * .5, y - h - 1.6 * s, w * 1.6, 1.8 * s); const cx = x + w * .35; poly(.95, x - w * .4, y - h - 1.6 * s, cx, y - h - s, cx, y - h - 14 * s); poly(.16, cx, y - h - s, x + w, y - h - 1.6 * s, cx, y - h - 14 * s); line(cx, y - h - 13 * s, cx, y - h - 18 * s, .7); lights.push([x + w * .5, y - h + 5 * s, 215, 2]); glow(x + w * .5, y - h + 5 * s, 9 * s, .4); };
+  const ship = (x, y, s, sail) => { poly(.2, x - 10 * s, y - 3 * s, x + 11 * s, y - 3.6 * s, x + 9 * s, y + .4 * s, x - 8 * s, y + .4 * s); for (const m of sail ? [-5, 1, 6] : [-6, 6]) { line(x + m * s, y - 3 * s, x + m * s, y - (sail ? 19 : 13) * s, .6); if (sail) for (const q of [8, 12, 16]) line(x + (m - 2.4) * s, y - q * s, x + (m + 2.4) * s, y - q * s, .45); } if (!sail) { rect(.3, x - 1.2 * s, y - 9 * s, 2.4 * s, 6 * s); rect(.2, x - 4 * s, y - 5 * s, 9 * s, 2 * s); } win(x + 2 * s, y - 4 * s, 1); win(x - 6 * s, y - 13 * s, .8); };
+  const lighthouse = (x, y, s) => { poly(.3, x - 2 * s, y, x - 1.1 * s, y - 15 * s, x + 1.1 * s, y - 15 * s, x + 2 * s, y); poly(.95, x - 2 * s, y, x - 1.1 * s, y - 15 * s, x, y - 15 * s, x - .4 * s, y); rect(.2, x - 1.6 * s, y - 15.6 * s, 3.2 * s, .9 * s); rect(.3, x - .9 * s, y - 18 * s, 1.8 * s, 2.6 * s); poly(.8, x - 1.4 * s, y - 18 * s, x, y - 20 * s, x + 1.4 * s, y - 18 * s); lights.push([x, y - 16.8 * s, 219, 1]); glow(x, y - 17 * s, 12, .55); };
+  const crane = (x, y, s) => { line(x, y, x, y - 12 * s, .9); line(x, y - 11 * s, x - 10 * s, y - 17 * s, .7); line(x, y - 14 * s, x - 10 * s, y - 17 * s, .4); line(x - 10 * s, y - 17 * s, x - 10 * s, y - 8 * s, .35); };
+  const tree = (x, y, s) => { for (let i = 0; i < 3; i++) dome(x + i * 2.6 * s, y - R(0, 1.5) * s, R(2.4, 3.8) * s, 1.1); };
+
+  // ---- the lie of the land: hills on the horizon, the bay below the sun, the river winding down through the town
+  const hx = HORIZON, bay0 = SUN_X - 118, bay1 = SUN_X + 92, ridge = (n, base, amp, f, off, lit) => { near = n; const p = []; for (let x = 0; x <= PAN_W; x += 8) { const t = x / PAN_W * TAU, v = .5 + .28 * Math.sin(t * f + off) + .22 * Math.sin(t * (f * 2 + 1) + off * 2.3), q = clamp(Math.min(Math.abs(x - (bay0 + bay1) / 2), PAN_W - x + (bay0 + bay1) / 2) / 105 - .75, 0, 1); p.push(x, base - amp * v * q); } poly(lit, ...p, PAN_W, base + 40, 0, base + 40); };
+  ridge(42, hx + 1, 17, 3, R(0, 6), .3); near = 50; water(bay0 - 90, hx, bay1 + 90, hx, bay1 + 90, hx + 34, bay0 - 90, hx + 34); ridge(58, hx + 4, 10, 5, R(0, 6), .35);
+  // headlands close the bay
+  near = 60; poly(.34, bay0 - 130, hx - 3, bay0 - 30, hx - 2, bay0 + 14, hx + 2.6, bay0 - 10, hx + 6, bay0 - 130, hx + 20); lighthouse(bay0 + 6, hx + 2, .8); poly(.3, bay1 + 130, hx - 4, bay1 + 26, hx - 2, bay1 - 22, hx + 3.5, bay1 + 20, hx + 8, bay1 + 130, hx + 20);
+  near = 66; ship(SUN_X - 58, hx + 7, .55, true); ship(SUN_X + 34, hx + 5, .42, false); near = 74; ship(SUN_X + 62, hx + 12, .7, true); ship(SUN_X - 26, hx + 13, .62, false);
+  const river = y => SUN_X + 4 + 46 * Math.sin((y - hx) * .021 + .4) - (y - hx) * .1, rw = y => 3 + Math.max(0, y - hx - 12) * .13;
+
+  const ROWS = 13; let y = hx + 11; const once = new Set(), smoke = [], marks = [[1, SUN_X - 92, x => stack(x, y, .8, 30)], [1, SUN_X + 84, x => crane(x, y, .9)], [1, SUN_X - 62, x => crane(x, y, .8)], [2, SUN_X + 104, x => { smoke.push([x + 4, y - 26]); return works(x, y, .8); }],
+    [2, SUN_X - 38, x => spire(x, y, .8, 38)], [3, SUN_X + 34, x => cathedral(x, y, .95)], [3, SUN_X - 104, x => gasholder(x, y, 1.05)], [4, SUN_X - 58, x => { smoke.push([x + 5, y - 38]); return works(x, y, 1.05); }], [4, SUN_X + 112, x => spire(x, y, 1.15, 40)], [5, SUN_X - 6, x => clock(x, y, 1.3)], [5, SUN_X + 60, x => gasholder(x, y, 1.25)],
+    [6, SUN_X - 88, x => train(x, y, 1.15)], [6, SUN_X + 96, x => { smoke.push([x + 7, y - 48]); return works(x, y, 1.35); }], [7, SUN_X + 34, x => spire(x, y, 1.5, 36)], [8, SUN_X - 60, x => cathedral(x, y, 1.6)], [9, SUN_X + 60, x => works(x, y, 1.7)]];
+  for (let k = 0; k < ROWS; k++) {
+    const t = k / (ROWS - 1), s = lerp(.42, 2.3, Math.pow(t, 1.15)); near = lerp(80, 245, Math.pow(t, .85)); const hi = y + 26 * s;
+    poly(.2, 0, y - 1.5 * s, PAN_W, y - 1.5 * s, PAN_W, Math.min(PAN_H, y + 40 * s), 0, Math.min(PAN_H, y + 40 * s)); { const a = [], b = []; for (let i = 0; i <= 6; i++) { const v = lerp(y - 2 * s, hi + 6 * s, i / 6), c = river(v), w = rw(v); a.push([c - w, v]); b.unshift([c + w, v]); } water(...a.flat(), ...b.flat()); }
+    const special = marks.filter(m => m[0] === k), c = river(y + 3 * s), w = rw(y + 3 * s) + 2 * s; let x = R(-6, 0);
+    if (k > 2 && k % 3 === 0) { const a = c - w - 5 * s, b = c + w + 5 * s, n = Math.max(2, Math.round((b - a) / (9 * s))); rect(.42, a, y - 1.5 * s, b - a, 2 * s); for (let i = 0; i <= n; i++) rect(.3, a + (b - a) * i / n - .7 * s, y, 1.5 * s, 4.5 * s); for (let i = 0; i < n; i++) win(a + (i + .5) * (b - a) / n, y - 2.6 * s, .9); glow(c, y, 16 * s, .3); }
+    while (x < PAN_W - 6 * s) {
+      const m = special.find(q => !once.has(q) && x + 6 * s > q[1]); if (m) { once.add(m); const v = m[2](m[1]); x = Math.max(x, m[1] + (v || 14 * s)); continue; }
+      const wd = R(8, 18), a = x, b = x + wd * s; if (a < c + w && b > c - w) { x = c + w + R(0, 2) * s; continue; } if (k < 2 && a > SUN_X - 74 && b < SUN_X + 70) { x = b; continue; }
+      const q = rng.next(); if (q < .085) { tree(x + 2 * s, y, s); x += 10 * s; } else if (q < .075 && k > 2) { stack(x + 2 * s, y - 4 * s, s, R(20, 30)); house(x, y, s, { w: wd }); x = b; } else if (q < .09 && k > 1) { spire(x + 2 * s, y, s, R(26, 36)); x += 10 * s; } else { house(x, y + R(-1.5, 1.5) * s, s, { w: wd }); x = b + R(.2, 1.4) * s + (rng.chance(.16) ? R(2, 5) * s : 0); }
+      if (rng.chance(.2)) glow(x, y + 1 * s, R(9, 19) * s, R(.18, .5));
+      if (rng.chance(.35)) win(x - .5 * s, y + 1.4 * s, 1);
+    }
+    y += 12.5 * s;
+  }
+
+  // ---- windows and glow
+  g.setTransform(1, 0, 0, 1, 0, 0); const im = g.getImageData(0, 0, W, H), D = im.data, G = Math.ceil(W / 4), K = Math.ceil(H / 4), A = new Float32Array(G * K);
+  for (let i = 2; i < D.length; i += 4) { D[i] = D[i] > 117 ? 235 : 0; D[i + 1] = 0; } // hard edges for the water
+  for (const [x, yy, b, big] of lights) { const px = Math.floor(x * S), py = Math.floor(yy * S), n = big === 2 ? 2 : 1, h = big ? 2 : 1; for (let j = -(n - 1); j < Math.max(h, n); j++) for (let i = -(n - 1); i < n; i++) { const X = ((px + i) % W + W) % W, Y = py + j; if (Y >= 0 && Y < H) D[(X + Y * W) * 4 + 2] = b; } glows.push([x, yy, 5, .13]); }
+  for (const [x, yy, r, k] of glows) { const cx = x * S / 4, cy = yy * S / 4, q = Math.max(1.2, r * S / 4); for (let j = Math.max(0, Math.floor(cy - q)); j <= Math.min(K - 1, cy + q); j++) for (let i = Math.floor(cx - q); i <= cx + q; i++) { const d = Math.hypot(i + .5 - cx, (j + .5 - cy) * 1.4) / q; if (d < 1) A[((i % G) + G) % G + j * G] += k * (1 - d) * (1 - d); } }
+  for (let j = 0; j < H; j++) { const v = Math.max(0, Math.min(K - 1.001, j / 4 - .5)), j0 = v | 0, fv = v - j0; for (let i = 0; i < W; i++) { const u = Math.max(0, Math.min(G - 1.001, i / 4 - .5)), i0 = u | 0, fu = u - i0, o = i0 + j0 * G, a = A[o] + (A[o + 1] - A[o]) * fu, b = A[o + G] + (A[o + G + 1] - A[o + G]) * fu; D[(i + j * W) * 4 + 3] = Math.min(255, (a + (b - a) * fv) * 200); } }
+  return { data: new Uint8Array(D.buffer), w: W, h: H, smoke };
+}

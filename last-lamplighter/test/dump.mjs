@@ -1,0 +1,5 @@
+// node test/dump.mjs <district 0-6> <seed> [key[.kind]] [max]: prints generated level data as JSON lines, e.g. dump 0 7 | dump 0 7 props.crane | dump 5 7 finale
+import { generateLevel } from '../src/levelgen.js';
+const [d = 0, s = 7, k = '', n = 6] = process.argv.slice(2), L = generateLevel(+d, +s), [key, kind] = k.split('.'), J = o => JSON.stringify(o, (a, v) => v && typeof v === 'object' && ['prop', 'solid', 'person', 'd'].includes(a) ? '#' + (v.id ?? '') : typeof v === 'number' ? +v.toFixed(2) : v instanceof Map ? 'Map' : ArrayBuffer.isView(v) ? 'typed' : v).slice(0, 900);
+if (!key) for (const q in L) { const v = L[q]; console.log(q.padEnd(10), Array.isArray(v) ? `[${v.length}] ` + (v[0] ? J(v[0]).slice(0, 260) : '') : ['nav', 'field', 'byId', 'ok', 'full'].includes(q) ? '' : typeof v === 'function' ? 'function' : J(v).slice(0, 300)); }
+else { const v = L[key]; if (Array.isArray(v)) v.filter(o => !kind || o.kind === kind || o.sub === kind).slice(0, +n).forEach(o => console.log(J(o))); else console.log(J(v)); }

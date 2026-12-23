@@ -1,0 +1,9 @@
+// the great moment of a district as a picture sheet: node test/finale.mjs <html> <name> <district> [seed] [step seconds] [count]
+import { launch, url, shot } from './browser.mjs';
+const [f, name, d = '0', seed = '5', step = '2', n = '6'] = process.argv.slice(2), b = await launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } }), logs = new Set(), pics = [];
+p.on('console', m => logs.add(m.text())); p.on('pageerror', e => logs.add('PE ' + e.stack));
+await p.goto(url(f) + '?seed=' + seed); await p.evaluate(d => { const s = __game.sim; s.god = true; __game.act('setDistrict', d); const L = s.level, t = L.byId.get(L.finale.key); __game.act('place', { x: t.use.x, z: t.use.z }); for (const q of L.things) if (q !== t && !q.done && (s.counts(q) || q.kind === 'valve' || q.kind === 'part')) { if (q.kind === 'lamp') s.spark(q); else s.finish(q); } }, +d);
+await p.waitForTimeout(5000); await p.evaluate(() => { const s = __game.sim, L = s.level, t = L.byId.get(L.finale.key); __game.act('place', { x: t.use.x, z: t.use.z }); if (!t.done) { if (t.kind === 'lamp') s.spark(t); else s.finish(t); } });
+for (let i = 0; i < +n; i++) { await p.waitForTimeout(step * 1000); pics.push(await p.screenshot({ path: shot(`${name}_${i}.png`) })); console.log(await p.evaluate(() => { const s = __game.state(), F = __game.sim.level.finale; return [s.phase, F.kind, F.state, F.k.toFixed(2), __game.perf().fps | 0, __game.perf().calls].join(' '); })); }
+const q = await b.newPage({ viewport: { width: 2000, height: Math.ceil(pics.length / 2) * 562 } }); await q.setContent('<body style="margin:0;font-size:0">' + pics.map(x => `<img width=1000 height=562 src="data:image/png;base64,${x.toString('base64')}">`).join('')); await q.waitForTimeout(300); await q.screenshot({ path: shot(name + '.png') });
+console.log([...logs].slice(0, 5).join('\n') || 'console clean'); await b.close();
