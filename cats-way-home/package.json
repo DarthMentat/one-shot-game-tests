@@ -1,0 +1,22 @@
+{
+  "name": "cats-way-home",
+  "version": "1.0.0",
+  "license": "Unlicense",
+  "private": true,
+  "description": "Self-playing isometric three.js exploration game about a lost cat in 1890s New York, built into one self-contained HTML file",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/menu.mjs",
+    "test:input": "node test/input.mjs",
+    "test:scenes": "node test/scenes.mjs",
+    "test:long": "node test/long.mjs",
+    "test:audio": "node test/t_audio_run.mjs",
+    "soak": "node test/soak.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "three": "^0.188.0"
+  }
+}

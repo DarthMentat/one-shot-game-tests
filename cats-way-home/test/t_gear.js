@@ -1,0 +1,43 @@
+// Viewer for src/gear.js. node test/shot.mjs test/t_gear.js shots/gear --w 1600 --h 900 --at .5,1.5 --eval "V('lamps')"
+// V(name, options): catalogue views lamps unlit walls curios things beds gates hazards; options {district, axis:'W', zoom}. G(district, seed, target, options): a real district; target = cat | exit | a lamp, prop or hazard kind (with n = which one).
+// check() = every district and axis: build time, visible draw calls along the way, leaks.
+import { THREE, GeoBuilder, patchMaterial, LEVELS, CURIOS, PROPS } from '../src/shared.js'; import { stage } from './stage.js'; import { createGear } from '../src/gear.js'; import { createProps } from '../src/props.js'; import { createGround } from '../src/ground.js';
+const gear = createGear(), Q = Math.SQRT1_2, at = (u, v) => ({ x: (u + v) * Q, z: (v - u) * Q }); // screen right / down -> world
+let cur = null, extra = null, drive = null, mode = '';
+const wallM = patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), { cutaway: true });
+const S = stage({ still: true, frame(dt, t, S) { if (mode !== 'cat') return; const T = (t - t0) + tOff; drive?.(T, dt); cur.b.update(dt, T, cur.sim); } }); let t0 = 0, tOff = 0;
+const clear = () => { if (cur) { S.scene.remove(cur.b.group); cur.b.dispose(); cur = null; } if (extra) { S.scene.remove(extra); extra.geometry.dispose(); extra = null; } drive = null; };
+function fake(d) {
+  const L = S.level; Object.assign(L, { axis: 'N', def: LEVELS[d], lamps: [], props: [], hazards: [], treats: [], curios: [], loose: [], decor: [], lots: [], friend: null, home: null, exit: null }); let n = 1; const g = new GeoBuilder(); L.g = g;
+  L.lamp = (kind, u, v, y, o = {}) => { const l = { id: n++, kind, ...at(u, v), y, color: L.def.lamp, intensity: 17, range: 11, flicker: .15, seed: n * 7, shadow: true, on: 1, ...o }; L.lamps.push(l); return l; };
+  L.prop = (kind, u, v, rot = 0, o = {}) => { const p = { id: n++, kind, ...at(u, v), y: 0, rot, w: PROPS[kind].w, d: PROPS[kind].d, h: PROPS[kind].h, seed: n * 91, ...o }; L.props.push(p); return p; };
+  L.wall = (x0, z0, x1, z1, h) => { g.box(x1 - x0, h, z1 - z0, { color: L.def.brick, pos: [(x0 + x1) / 2, h / 2, (z0 + z1) / 2] }); L.lots.push({ x0, x1, z0, z1, nx: 1, nz: 1, hs: [h / 3.3], hm: [99] }); };
+  L.fill = (y = 3.6) => { for (const [u, v] of [[-6, 3], [0, 5], [6, 3], [2, -4]]) L.lamps.push({ id: n++, kind: 'moon', ...at(u, v), y, color: 0xffd8a8, intensity: 15, range: 12, flicker: 0, seed: 1, shadow: false, on: 1 }); };
+  return L;
+}
+const VIEWS = {
+  lamps(L, o) { const k = o.k || 1, d = o.dv || 0; L.lamp('gas', -5.5 * k, 1 + d, 3.75); L.lamp('gas', 0, -1 * k + d, 3.75, { color: 0xffc070 }); L.lamp('gas', 5.5 * k, 1 + d, 3.75, { on: 0 }); },
+  walls(L) { for (const [i, h] of [[0, 6], [1, 6], [2, 1]]) { const p = at(-7 + i * 5.2, -1.5 + i * .2); L.wall(p.x - 1.5, p.z - 1.4, p.x + 1.5, p.z - .5, h); L.lamp('wall', 0, 0, 2.75, { ...p, wall: [0, 1], range: 8.5, intensity: 12 }); L.decor.push({ kind: 'walllamp', x: p.x, z: p.z - .5, nx: 0, nz: 1 }); } const p = at(7, 2); L.wall(p.x - 1.4, p.z - 1.5, p.x - .5, p.z + 1.5, 6); L.lamp('wall', 0, 0, 2.75, { ...p, wall: [1, 0], range: 8.5, intensity: 12 }); L.decor.push({ kind: 'walllamp', x: p.x - .5, z: p.z, nx: 1, nz: 0 }); L.lamp('lantern', 1, 3.6, 2.35, { intensity: 10, range: 7 }); const k = at(-5, 5); L.home = { rect: { x0: k.x - 1, x1: k.x + 1, z0: k.z - 1, z1: k.z + 1 }, bowl: at(-3, 5), bed: at(-6.5, 6.5) }; L.lamp('lantern', -5, 5, 2.6, { range: 9 }); },
+  curios(L) { CURIOS.forEach((k, i) => { const p = L.prop('curio', (i % 6 - 2.5) * 1.25, (i / 6 | 0) * 1.9 - .4, Math.PI / 4 * (i & 1 ? 0 : 1), { variant: i }); L.curios.push({ id: i, prop: p, kind: k, found: i % 5 === 4 }); }); L.fill(); },
+  things(L) { ['fish', 'scrap', 'sausage', 'milk', 'cheese', 'bowl'].forEach((k, i) => L.treats.push({ id: i + 1, kind: k, ...at((i - 2.5) * 1.1, -.9), y: 0, taken: false })); L.treats.push({ id: 9, kind: 'milk', ...at(-1, -2), y: 0, taken: true }, { id: 10, kind: 'bowl', ...at(1, -2), y: 0, taken: true }); ['papers', 'can', 'leaves', 'bottle', 'basket', 'apple', 'cabbage', 'ball'].forEach((k, i) => L.loose.push({ id: i, kind: k, ...at((i - 3.5) * .95, 1), y: 0, rot: 0 })); L.fill(); },
+  beds(L) { L.prop('bed', -2, 0); L.prop('bed', .2, 0, Math.PI / 2); L.home = { rect: { x0: 90, x1: 91, z0: 90, z1: 91 }, bowl: at(2.2, 1.2), bed: at(2.8, -.4) }; L.fill(); },
+  gates(L, o) { const r = o.axis === 'W' ? Math.PI / 2 : 0; [0, .5, 1].forEach((k, i) => L.prop('gate', -7 + i * 5, -1 + (i - 1) * .4, r, { w: 3, d: .24, h: 2.7, open: k })); const p = L.prop('gate', 7.6, 1, r, { w: 3.2, d: .24, h: 2.9, open: 0, shut: true }); for (const s of [-1, 1]) L.lamp('gate', 0, 0, 3.1, r ? { x: p.x + .3, z: p.z + s * 1.9 } : { x: p.x + s * 1.9, z: p.z + .3 }); L.fill(4); },
+  hazards(L, o) {
+    const T = o.T ?? 0, ph = [['idle', 0], ['warn', .6], ['fall', .27], ['done', 1]]; ph.forEach(([p, t], i) => { const c = L.prop('crates', -7.5 + i * 4.6, 3.4, 0, { unstable: true }); L.g.box(2.4, .95, 1.2, { color: L.def.wood, pos: [c.x, .475, c.z] }); L.hazards.push({ id: 5 + i, kind: 'topple', prop: c.id, x: c.x - .6, z: c.z, r: 1.2, phase: p, t, fx: 0, fz: 1 }); });
+    [['idle', 0], ['warn', 1.1], ['fall', .25], ['down', .6], ['rise', .8]].forEach(([p, t], i) => { const q = at(-8 + i * 3.6, -1.4); L.hazards.push({ id: 20 + i, kind: 'drop', variant: 'bale', ...q, r: 1.15, top: 5.2, phase: p, t }); });
+    L.fill(4.5); void T;
+  },
+  pots(L) {
+    [['idle', 0, 6], ['warn', 1.1, 3], ['fall', .22, 1], ['down', .6, 6]].forEach(([p, t, h], i) => { const q = at(-6.6 + i * 4.4, 1); L.wall(q.x - 1.4, q.z - 2, q.x + 1.4, q.z - 1.1, h); L.hazards.push({ id: 30 + i, kind: 'drop', variant: 'pot', ...q, r: .75, top: 5.6, phase: p, t, shards: p === 'down' ? 1 : 0 }); }); L.fill(4);
+  },
+};
+window.V = (name, o = {}) => { mode = 'cat'; clear(); S.go({ still: true, district: o.district || 0, zoom: o.zoom || 1 }); const L = fake(o.district || 0); L.axis = o.axis || 'N'; VIEWS[name](L, o); if (o.unlit) for (const l of L.lamps) if (l.kind !== 'moon') l.on = 0; const t = performance.now(), b = gear.build(L); S.ms = { gear: performance.now() - t }; S.scene.add(b.group); if (!L.g.empty) { extra = new THREE.Mesh(L.g.build(), wallM); extra.castShadow = extra.receiveShadow = true; S.scene.add(extra); } cur = { b, sim: null }; t0 = S.t; tOff = 0; if (o.T) tOff = o.T; };
+window.G = (district, seed, target = 'cat', o = {}) => { mode = 'game'; clear(); const n = o.n || 0; let q = null; S.go({ still: false, freeze: true, warm: 1, district, seed, zoom: 1, gear: () => gear, props: createProps, ground: createGround, look: s => { if (target === 'cat') return null; if (!q || q.L !== s.level) { const L = s.level, f = [...L.lamps.filter(l => l.kind === target), ...L.hazards.filter(h => h.kind === target || h.variant === target), ...L.props.filter(p => p.kind === target)][n]; const e = target === 'exit' ? L.exit : target === 'friend' ? L.friend : target === 'home' ? L.home.bowl : f || s.cat; q = { x: e.x, y: o.y || 0, z: e.z, L }; } return q; }, ...o }); return S.level.axis; };
+window.check = async () => {
+  const out = [], R = S.R.renderer, wait = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); }); const cam = S.R.camera, fr = new THREE.Frustum(), m = new THREE.Matrix4();
+  for (let d = 0; d < 6; d++) for (const want of ['N', 'W']) { let s = 3; while (G(d, s, 'cat', { warm: 0 }) !== want && s < 40) s++; await wait(2); const L = S.level, st = S.st.at(-1), mem = R.info.memory.geometries; let max = 0, tot = 0, verts = 0; st.group.traverse(o => { if (o.isMesh) { tot++; verts += o.geometry.attributes.position.count; } });
+    let id = 0; S.R.focus; for (const b of L.bands) { G2 = { x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2 }; S.go2?.(); cam.updateMatrixWorld(); const c = new THREE.Vector3(G2.x, .9, G2.z), box = 14; let n = 0; st.group.traverse(o => { if (!o.isMesh || !o.visible) return; if (!o.frustumCulled) { n++; return; } o.geometry.computeBoundingSphere(); const p = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld); if (p.distanceTo(c) < o.geometry.boundingSphere.radius + box) n++; }); max = Math.max(max, n); id++; }
+    const t = []; for (let i = 0; i < 5; i++) { const a = performance.now(); const b = gear.build(L); t.push(performance.now() - a); b.dispose(); } t.sort((a, b) => a - b); out.push([d, want, 'seed', s, 'ms', S.ms.gear, 'median', +t[2].toFixed(1), 'meshes', tot, 'visible', max, 'verts', verts, 'geos', mem].join(' ')); void id; }
+  return out;
+}; let G2 = null;
+V('lamps');
