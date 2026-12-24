@@ -1,0 +1,64 @@
+# BASTION: two heavy guns in an armoured dome on a concrete fort.
+# faction vocabulary, the same in all fixed defences (see flak.sculta): bx / lid = block bevelled all round / on its top edge, side / plate = plain / bevelled plate from its outline in (y, z) between x0 and x1
+def bx(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(all, b)
+def lid(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(top_rim, b)
+def side(p, x0, x1) = extrude2d(p, x0, x1) | rot(90, 0, 90)
+def plate(p, x0, x1, b=0.02) = extrude2d(p, x0, x1) | bevel(top_rim, b) | rot(90, 0, 90)
+def ringblock(r0, r1, ri, z0, z1, n) = revolve([(r0, z0), (r1, z1), (ri, z1), (ri, z0), (r0, z0)], segs=n) | rot(0, 0, 180 / n)
+def slots(n, w, r=1.5) = [box(r, w, 1, at=(r / 2 + 0.3, 0, 0.3)) | rot(0, 0, (i + 0.5) * 360 / n) for i in range(n)]
+
+# ---- fort: two sloped courses over a dark joint, buttresses, recessed door, slits
+body__foot = cone(1.72, 1.62, 0.26, segs=8, at=(0, 0, 0.13)) | rot(0, 0, 22.5) | mat("concrete2")
+body__walls = revolve([(1.2, 0.25), (1.575, 0.25), (1.475, 0.57), (1.4, 0.57), (1.4, 0.625), (1.455, 0.625), (1.355, 0.945), (1.2, 0.945), (1.2, 0.25)], segs=8) | rot(0, 0, 22.5) | mat("concrete")
+body__ring = load("body#2")
+body__machine = load("body#3-6")
+body__butt = load("body#7-8,10-11,13-14,16-17")
+body__marks = load("body#9,12,15,18")
+_dr = [bx(0.58, 0.1, 0.62, 0, -0.06, 0.5, 0.03) | cut(box(0.4, 0.2, 0.44, at=(0, -0.11, 0.46)))]
+body__door = _dr | rot(-17.2, 0, 0) | move(0, -1.45, 0) | mat("foe2")
+body__leaf = [box(0.185, 0.05, 0.42, at=(0.105, -0.05, 0.46)), box(0.185, 0.05, 0.42, at=(-0.105, -0.05, 0.46))] | rot(-17.2, 0, 0) | move(0, -1.45, 0) | mat("foeDark")
+body__hood = box(0.66, 0.2, 0.05, at=(0, -1.36, 0.87)) | mat("foe2")
+body__lamp = box(0.24, 0.05, 0.06, at=(0, -1.44, 0.825)) | mat("lampWarm")
+body__louvre = load("body#22-27")
+body__slit = [bx(0.62, 0.12, 0.22, 0, -1.29, 0.81, 0.025) | cut(box(0.48, 0.1, 0.09, at=(0, -1.35, 0.81))) | rot(0, 0, a) for a in [45, -45]] | mat("foe2")
+body__post = load("body#28-31")
+body__ammo = load("body#32-35")
+
+# ---- dome: bearing, skirt, two courses of armour plates over a dark core
+turret__race = cyl(1.12, 0.07, segs=12, at=(0, 0, 1.185)) | mat("foeDark")
+turret__skirt = cone(1.14, 1.2, 0.23, segs=10, at=(0, 0, 1.335)) | mat("foe2")
+turret__core = cone(1.15, 0.95, 0.5, segs=10, at=(0, 0, 1.7)) | mat("foeDark")
+turret__core2 = cone(0.93, 0.6, 0.36, segs=10, at=(0, 0, 2.12)) | mat("foeDark")
+turret__low = [extrude2d([(-0.346, 0), (0.346, 0), (0.284, 0.45), (-0.284, 0.45)], 0, 0.07) | bevel(top_rim, 0.025) | rot(66.6, 0, 0) | move(0, -1.077, 1.5) | rot(0, 0, i * 36) for i in range(1, 10)] | mat("foe")
+turret__high = [extrude2d([(-0.284, 0), (0.284, 0), (0.17, 0.44), (-0.17, 0.44)], 0, 0.07) | bevel(top_rim, 0.025) | rot(42.4, 0, 0) | move(0, -0.905, 1.94) | rot(0, 0, i * 36) for i in range(10)] | mat("foe")
+turret__top = cyl(0.6, 0.06, segs=10, at=(0, 0, 2.27)) | mat("foe2")
+turret__housing = load("turret#5") | cut(box(1.14, 0.5, 0.42, at=(0, -1.05, 1.72))) | mat("foe")
+turret__roof = lid(0.7, 0.34, 0.07, 0, -0.66, 2.06, 0.025) | mat("foe2")
+turret__mark = load("turret#6")
+turret__pods = load("turret#7,9-10,12")
+turret__podmark = load("turret#8,11")
+turret__back = load("turret#13")
+turret__backvent = [box(0.66, 0.04, 0.05, at=(0, 1.265, 1.51 + i * 0.1)) for i in range(3)] | mat("gun")
+
+# ---- sensor head: wide rangefinder with hooded eyes
+sensor__ped = load("sensor#0")
+sensor__head = lid(1.0, 0.2, 0.17, 0, 0.0, 2.65, 0.035) | mat("foe")
+sensor__eyebox = lid(0.3, 0.22, 0.22, 0.38, -0.03, 2.66, 0.03) | mirror(x) | mat("foe2")
+sensor__hood = box(0.3, 0.12, 0.03, at=(0.38, -0.17, 2.755)) | mirror(x) | mat("foe2")
+sensor__glass = load("sensor#2-5")
+sensor__mast = load("sensor#6")
+sensor__mastfoot = box(0.11, 0.11, 0.1, at=(-0.3, 0.05, 2.77)) | mat("foeDark")
+sensor__mark = load("sensor#7")
+
+# ---- guns: mantlet, sleeves, glowing coils between the cooling rings, slotted muzzle brakes
+barrel__mantlet = bx(1.08, 0.3, 0.35, 0, -1.02, 1.72, 0.06) | mat("foeDark")
+barrel__rib = box(0.09, 0.12, 0.32, at=(0, -1.16, 1.72)) | mat("foe2")
+#each L,1 R,-1
+barrel__sleeve$1 = revolve([(0, 0), (0.225, 0), (0.225, 0.2), (0.185, 0.3), (0, 0.3)], segs=10) | rot(90, 0, 0) | move($2 * 0.32, -1.15, 1.72) | mat("foe2")
+barrel__tube$1 = cone(0.105, 0.13, 1.0, segs=8, axis=y, at=($2 * 0.32, -1.85, 1.72)) | mat("gun")
+barrel__coil$1 = cyl(0.145, 0.3, segs=8, axis=y, at=($2 * 0.32, -1.66, 1.72)) | mat("charge")
+barrel__fins$1 = cyl(0.175, 0.065, segs=8, axis=y, at=[($2 * 0.32, -1.52, 1.72), ($2 * 0.32, -1.66, 1.72), ($2 * 0.32, -1.8, 1.72)]) | mat("darksteel")
+barrel__band$1 = cyl(0.138, 0.09, segs=8, axis=y, at=($2 * 0.32, -2.02, 1.72)) | mat("foeMark")
+barrel__brake$1 = bx(0.3, 0.28, 0.23, $2 * 0.32, -2.36, 1.72, 0.045) | cut([box(0.4, 0.05, 0.1, at=($2 * 0.32, -2.3, 1.72)), box(0.4, 0.05, 0.1, at=($2 * 0.32, -2.4, 1.72))]) | mat("foeDark")
+barrel__bore$1 = cyl(0.075, 0.04, segs=6, axis=y, at=($2 * 0.32, -2.49, 1.72)) | mat("gun")
+#end

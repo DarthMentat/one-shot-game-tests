@@ -1,0 +1,58 @@
+# SUBSTATION. Transformers with banks of radiator fins, fans and tall bushings; braced portals with gusset plates; breakers on a common frame.
+def shed(h) = revolve([(0, 0), (0.1, 0), (0.1, 0.05), (0.05, 0.08), (0.095, h * 0.36), (0.045, h * 0.42), (0.085, h * 0.66), (0.04, h * 0.72), (0.07, h * 0.92), (0.03, h), (0, h)], segs=8)
+
+body__slab = load("body#0") | bevel(top_rim, 0.03)
+body__yard = load("body#1") | cut(box(0.03, 3, 0.1, at=[(-0.25, 0, 0.15), (1.3, 0, 0.15)]))
+body__trench = box(0.24, 0.3, 0.05, at=[(-0.25, -1.1 + i * 0.33, 0.16) for i in range(6)]) | mat("concreteDark")
+
+#each 1,-1.05 2,0.55
+# transformer: oil basin, tank with stiffeners, two fin banks with headers, conservator, bushings, fans
+body__basin$1 = box(1.36, 1.04, 0.18, at=($2, -0.72, 0.2)) | bevel(top_rim, 0.03) | cut(box(1.2, 0.88, 0.12, at=($2, -0.72, 0.27))) | mat("concreteDark")
+body__tank$1 = box(0.86, 0.46, 0.76, at=($2, -0.72, 0.6)) | bevel(vertical, 0.06) | cut(box(1, 1, 0.025, at=($2, -0.72, 0.86))) | mat("foe")
+body__tankin$1 = box(0.8, 0.4, 0.7, at=($2, -0.72, 0.6)) | mat("foeDark")
+body__stiff$1 = box(0.06, 0.56, 0.5, at=[($2 - 0.43, -0.72, 0.54), ($2 + 0.43, -0.72, 0.54)]) | mat("foe2")
+body__fin$1 = [box(0.035, 0.2, 0.54, at=[($2 - 0.36 + i * 0.09, -1.06, 0.58) for i in range(9)]), box(0.035, 0.2, 0.54, at=[($2 - 0.36 + i * 0.09, -0.38, 0.58) for i in range(9)])] | mat("steel")
+body__head$1 = [cyl(0.05, 0.86, segs=8, axis=x, at=[($2, -1.06, 0.83), ($2, -1.06, 0.36), ($2, -0.38, 0.83), ($2, -0.38, 0.36)])] | mat("foe2")
+body__lid$1 = box(0.98, 0.62, 0.08, at=($2, -0.72, 1.0)) | bevel(top_rim, 0.025) | mat("foe2")
+body__cons$1 = [cyl(0.13, 0.66, segs=10, axis=x, at=($2 - 0.06, -0.5, 1.26)), cyl(0.145, 0.05, segs=10, axis=x, at=[($2 - 0.3, -0.5, 1.26), ($2 + 0.18, -0.5, 1.26)])] | mat("foe")
+body__consfoot$1 = [box(0.06, 0.12, 0.2, at=[($2 - 0.25, -0.5, 1.1), ($2 + 0.15, -0.5, 1.1)]), tube([($2 + 0.27, -0.5, 1.2), ($2 + 0.42, -0.5, 1.2), ($2 + 0.42, -0.5, 1.02)], r=0.03)] | mat("steel")
+body__consred$1 = cyl(0.138, 0.1, segs=10, axis=x, at=($2 - 0.06, -0.5, 1.26)) | mat("foeMark")
+body__bush$1 = [shed(0.36) | move($2 - 0.28 + i * 0.28, -0.84, 1.03) for i in range(3)] | mat("tile")
+body__pin$1 = cyl(0.035, 0.09, segs=8, at=[($2 - 0.28, -0.84, 1.4), ($2, -0.84, 1.4), ($2 + 0.28, -0.84, 1.4)]) | mat("brass")
+body__box$1 = box(0.1, 0.24, 0.34, at=($2 + 0.48, -0.72, 0.6)) | bevel(sharp, 0.02) | mat("foe2")
+body__boxhaz$1 = box(0.03, 0.17, 0.17, at=($2 + 0.535, -0.72, 0.66)) | mat("hazard")
+body__led$1 = box(0.1, 0.05, 0.06, at=($2, -1.04, 0.95)) | mat("lampGreen")
+body__foot$1 = box(0.14, 0.7, 0.08, at=[($2 - 0.28, -0.72, 0.24), ($2 + 0.28, -0.72, 0.24)]) | mat("darksteel")
+#end
+
+# control hut: base course, recessed front with lit panel, stepped roof with air handler
+body__hut = box(0.5, 0.9, 1.12, at=(1.62, -0.8, 0.68)) | bevel(vertical, 0.04) | cut(box(0.36, 0.1, 0.44, at=(1.62, -1.26, 0.84))) | cut(box(1, 2, 0.03, at=(1.62, -0.8, 0.3))) | mat("foe")
+body__hutin = [box(0.44, 0.84, 1.0, at=(1.62, -0.8, 0.66)) | cut(box(0.38, 0.2, 0.46, at=(1.62, -1.2, 0.84)))] | mat("foeDark")
+body__hutpanel = [box(0.36, 0.03, 0.44, at=(1.62, -1.225, 0.84)), box(0.34, 0.05, 0.03, at=[(1.62, -1.25, 0.7), (1.62, -1.25, 0.77)])] | mat("gun")
+body__hutlamp = box(0.28, 0.04, 0.13, at=(1.62, -1.25, 0.93)) | mat("lampWarm")
+body__hutbase = box(0.56, 0.96, 0.14, at=(1.62, -0.8, 0.19)) | bevel(top_rim, 0.03) | mat("concreteDark")
+body__hutroof = [box(0.6, 1.02, 0.07, at=(1.62, -0.8, 1.235)) | bevel(sharp, 0.02), box(0.46, 0.86, 0.05, at=(1.62, -0.8, 1.29))] | mat("foe2")
+body__hutair = [box(0.26, 0.3, 0.14, at=(1.62, -0.6, 1.37)) | bevel(top_rim, 0.03), cyl(0.045, 0.16, segs=8, at=(1.62, -1.0, 1.38))] | mat("steel")
+body__hutgrill = [cyl(0.09, 0.03, segs=10, at=(1.62, -0.6, 1.445)), cyl(0.075, 0.04, segs=8, at=(1.62, -1.0, 1.46))] | mat("gun")
+body__hutdoor = load("body#58-61")
+body__hutred = load("body#63")
+
+# portals: lattice of the base on stepped footings, gusset plates, cap plates
+body__truss = load("body#64-154")
+body__footing = [box(0.5, 0.5, 0.14, at=[(-1.8, 0.95, 0.17), (0, 0.95, 0.17), (1.8, 0.95, 0.17)]), box(0.38, 0.38, 0.1, at=[(-1.8, 0.95, 0.27), (0, 0.95, 0.27), (1.8, 0.95, 0.27)])] | bevel(top_rim, 0.03) | mat("concrete")
+body__gusset = [box(0.32, 0.035, 0.2, at=[(-1.8, 0.8, 2.3), (0, 0.8, 2.3), (1.8, 0.8, 2.3), (-1.8, 1.1, 2.3), (0, 1.1, 2.3), (1.8, 1.1, 2.3)]), box(0.34, 0.34, 0.05, at=[(-1.8, 0.95, 1.25), (0, 0.95, 1.25), (1.8, 0.95, 1.25)])] | mat("foe2")
+body__capred = [box(0.3, 0.3, 0.06, at=[(-1.8, 0.95, 2.53), (0, 0.95, 2.53), (1.8, 0.95, 2.53)]) | bevel(top_rim, 0.02)] | mat("foe2")
+body__band = box(0.3, 0.3, 0.09, at=[(-1.8, 0.95, 2.14), (0, 0.95, 2.14), (1.8, 0.95, 2.14)]) | mat("foeMark")
+# busbars in clamps
+body__bus = [cyl(0.032, 3.7, segs=6, axis=x, at=[(0, 1.4, 1.62), (0, 0.98, 1.72), (0, 0.56, 1.62)])] | mat("copper")
+body__arm = [box(0.07, 1.0, 0.07, at=[(-1.8, 0.98, 1.54), (0, 0.98, 1.54), (1.8, 0.98, 1.54)]), box(0.1, 0.09, 0.12, at=[(-1.8, 1.4, 1.6), (0, 1.4, 1.6), (1.8, 1.4, 1.6), (-1.8, 0.56, 1.6), (0, 0.56, 1.6), (1.8, 0.56, 1.6)])] | mat("steel")
+body__insul = load("body#156-165,167-176,178-187")
+# breakers on a common frame
+body__frame = [box(1.7, 0.08, 0.08, at=[(0, 1.12, 0.7), (0, 1.28, 0.7)]), box(0.08, 0.26, 0.6, at=[(-0.8, 1.2, 0.4), (0.8, 1.2, 0.4), (-0.35, 1.2, 0.4), (0.35, 1.2, 0.4)])] | mat("steel")
+body__pole = [shed(0.42) | move(-0.7 + i * 0.7, 1.2, 0.8) for i in range(3)] | mat("tile")
+body__polecap = [cyl(0.05, 0.08, segs=8, at=[(-0.7, 1.2, 1.24), (0, 1.2, 1.24), (0.7, 1.2, 1.24)]), box(0.17, 0.2, 0.08, at=[(-0.7, 1.2, 0.78), (0, 1.2, 0.78), (0.7, 1.2, 0.78)])] | mat("foe2")
+body__drive = box(0.28, 0.2, 0.34, at=[(-0.7, 1.05, 0.5), (0, 1.05, 0.5), (0.7, 1.05, 0.5)]) | bevel(sharp, 0.025) | mat("foe2")
+body__drivered = box(0.14, 0.03, 0.1, at=[(-0.7, 0.945, 0.56), (0, 0.945, 0.56), (0.7, 0.945, 0.56)]) | mat("foeMark")
+# fence, signs, light
+body__fence = load("body#206-241")
+body__light = load("body#242-245")

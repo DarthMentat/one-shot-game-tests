@@ -1,0 +1,120 @@
+# GUNSHIP: fat stepped hull slung between two big ducted rotors. Hostile language at its heaviest: overlapping shoulder plates with V-gaps over a dark core,
+# raked pale-lipped intakes with a vane, slab nozzles, amber slits under brows, oxide-red ring segments and bands.
+def w8(a, b, t, h=0) = [(a, h + 0.06 * t), (a + 0.28 * (b - a), h + 0.5 * t), (a + 0.72 * (b - a), h + 0.45 * t), (b, h + 0.05 * t), (b, h - 0.05 * t), (a + 0.72 * (b - a), h - 0.45 * t), (a + 0.28 * (b - a), h - 0.5 * t), (a, h - 0.06 * t)]
+def oct(w, h, c, z=0) = [(w / 2, z + c - h / 2), (w / 2, z + h / 2 - c), (w / 2 - c, z + h / 2), (c - w / 2, z + h / 2), (-w / 2, z + h / 2 - c), (-w / 2, z + c - h / 2), (c - w / 2, z - h / 2), (w / 2 - c, z - h / 2)]
+def bar(w, h, c, y0, y1) = loft([(-y1, oct(w, h, c)), (-y0, oct(w, h, c))], segs=8) | rot(90, 0, 0)
+def front(y) = box(2, 2, 4, at=(0, -1, 0)) | rot(-38, 0, 0) | move(0, y, 0)
+def rear(y) = box(2, 2, 4, at=(0, 1, 0)) | rot(40, 0, 0) | move(0, y, 0)
+def chev(y, w, s) = extrude2d([(-1, y + s), (0, y), (1, y + s), (1, y + s + w), (0, y + w), (-1, y + s + w)], -2, 2)
+def poly(p) = extrude2d(p, -2, 2)
+def band(y0, y1, s) = extrude2d([(-1, y0 + s), (0, y0), (1, y0 + s), (1, y1 + s), (0, y1), (-1, y1 + s)], -2, 2)
+def ring(r, z0, z1) = extrude2d([(r * cos(a * 0.3927), r * sin(a * 0.3927)) for a in range(16)], z0, z1)
+def wedge(a, b) = extrude2d([(0, 0), (2 * cos(a), 2 * sin(a)), (2 * cos((a + b) / 2), 2 * sin((a + b) / 2)), (2 * cos(b), 2 * sin(b))], -1, 1)
+
+# ---- hull: dark core, skin with V-gaps, shoulder plates that follow it
+_hull = load("body#0")
+_fat = load("body#0") | move(0, 0, 0.08) | scale(1.075, 1.0, 1.08) | move(0, 0, -0.065)
+_mouths = [bar(0.2, 0.21, 0.045, -0.7, 0.0) | move(0.4, 0, 0.47), bar(0.2, 0.21, 0.045, -0.7, 0.0) | move(-0.4, 0, 0.47)] | mat("foeDark")
+body__core = _hull | move(0, 0, 0.08) | scale(0.93, 0.985, 0.93) | move(0, 0, -0.08) | mat("foeDark") | cut(_mouths)
+body__skin = _hull | cut(_mouths) | cut([chev(-1.93, 0.06, 0.3), chev(-0.85, 0.06, 0.3), chev(0.98, 0.06, 0.3), chev(1.72, 0.06, 0.3)])
+_zone = _fat | intersect([poly([(0.17, -3), (2, -3), (2, 3), (0.12, 3), (0.12, 1.4), (0.44, 1.0), (0.44, -0.95), (0.29, -1.12), (0.29, -1.5), (0.17, -1.75)]), poly([(-0.17, -3), (-2, -3), (-2, 3), (-0.12, 3), (-0.12, 1.4), (-0.44, 1.0), (-0.44, -0.95), (-0.29, -1.12), (-0.29, -1.5), (-0.17, -1.75)])]) | cut(box(4, 8, 2, at=(0, 0, -1.2)))
+body__armA = _zone | intersect([band(-1.98, -1.52, 0.3), band(-0.79, -0.32, 0.3), band(0.42, 0.9, 0.3), band(1.5, 1.72, 0.3)]) | mat("foe")
+body__armB = _zone | intersect([band(-1.45, -0.86, 0.3), band(-0.25, 0.35, 0.3), band(0.97, 1.43, 0.3)]) | mat("foe2")
+# sensor
+body__eyebox = box(0.32, 0.14, 0.14) | bevel(top_rim, 0.03) | mat("foeDark") | cut(box(0.25, 0.08, 0.084, at=(0, -0.05, 0.004)) | mat("foeDark")) | rot(-26, 0, 0) | move(0, -2.04, 0)
+body__eye = box(0.245, 0.07, 0.08) | move(0, -0.026, 0.004) | rot(-26, 0, 0) | move(0, -2.04, 0) | mat("foeEye")
+body__brow = extrude2d([(-0.18, -0.08), (0.18, -0.08), (0.14, 0.13), (-0.14, 0.13)], 0, 0.05) | bevel(top_rim, 0.018) | rot(-24, 0, 0) | move(0, -1.955, 0.075) | mat("foe2")
+# stepped cockpit in heavy frames
+_c1 = load("body#1") | move(0, 1.31, -0.18) | scale(1.13, 1.03, 1.16) | move(0, -1.31, 0.18)
+_c2 = load("body#2") | move(0, 1.71, -0.02) | scale(1.13, 1.03, 1.16) | move(0, -1.71, 0.02)
+body__glass = load("body#1,2")
+body__frame = [_c1 | intersect([box(1, 0.09, 1, at=(0, -1.03, 0.3)), box(1, 0.06, 1, at=(0, -1.22, 0.3)), box(0.06, 1, 1, at=(0, -1.4, 0.3))]), _c2 | intersect([box(1, 0.09, 1, at=(0, -1.58, 0.2)), box(0.055, 1, 1, at=(0, -1.8, 0.2))])] | mat("foe2")
+# engine hump: red band, louvred cooler, end plate
+body__hump = loft([(-1.45, oct(0.3, 0.16, 0.05, 0.34)), (-0.9, oct(0.56, 0.22, 0.08, 0.48)), (0.45, oct(0.62, 0.22, 0.08, 0.48)), (0.98, oct(0.5, 0.1, 0.04, 0.4))], segs=8) | rot(90, 0, 0) | mat("foe2") | cut(_mouths) | cut(box(0.32, 0.5, 0.12, at=(0, 0.22, 0.6)) | mat("foeDark"))
+body__louvre = box(0.32, 0.09, 0.04) | rot(25, 0, 0) | move(0, 0.06, 0.58) | array(3, step=(0, 0.16, 0)) | mat("foe")
+body__hband = bar(0.46, 0.06, 0.02, -0.46, -0.3) | bevel(sharp, 0.012) | move(0, 0, 0.6) | mat("foeMark")
+body__hplate = extrude2d([(-0.2, -0.24), (0.2, -0.24), (0.2, -0.13), (-0.2, -0.13)], 0.56, 0.625) | bevel(top_rim, 0.02) | mat("foe")
+body__hend = extrude2d([(-0.2, 0.56), (0.2, 0.56), (0.17, 0.92), (-0.17, 0.92)], 0.5, 0.622) | bevel(top_rim, 0.025) | mat("foe")
+
+# ---- engines
+_trunk = bar(0.31, 0.33, 0.085, -0.7, 0.88) | mat("foe") | cut(front(-0.29)) | cut(bar(0.2, 0.21, 0.045, -0.7, 0.0) | mat("foeDark")) | cut(chev(0.03, 0.05, 0))
+_tcore = bar(0.26, 0.28, 0.07, 0.01, 0.95) | mat("foeDark")
+_lip = bar(0.355, 0.375, 0.1, -0.8, 0.2) | mat("foe") | cut(front(-0.33)) | intersect(front(-0.21)) | cut(bar(0.2, 0.21, 0.045, -0.7, 0.0) | mat("foeDark"))
+_vane = box(0.035, 0.6, 0.23, at=(0, -0.18, 0)) | cut(front(-0.28)) | mat("darksteel")
+_eplate = bar(0.2, 0.07, 0.025, 0.15, 0.68) | bevel(sharp, 0.012) | move(0, 0, 0.16) | mat("foe2")
+_collar = bar(0.37, 0.37, 0.08, 0.84, 0.95) | mat("foe2")
+_shell = loft([(-1.6, oct(0.3, 0.3, 0.07)), (-1.06, oct(0.35, 0.35, 0.08)), (-0.82, oct(0.31, 0.31, 0.07))], segs=8) | rot(90, 0, 0) | mat("foeDark") | cut(rear(1.23)) | cut(bar(0.235, 0.235, 0.05, 1.04, 1.8) | mat("heat"))
+_fire = bar(0.232, 0.232, 0.049, 1.02, 1.6) | cut(rear(1.19)) | mat("foeGlow")
+# ---- side guns
+_gbox = [bar(0.23, 0.25, 0.06, -0.99, -0.47) | mat("foeDark"), bar(0.27, 0.27, 0.07, -0.72, -0.62) | mat("foeMark"), bar(0.21, 0.16, 0.04, -1.05, -0.95) | mat("foe2")]
+_guns = [cyl(0.029, 0.5, segs=6, axis=y, at=(-0.045, -1.18, 0)), cyl(0.029, 0.5, segs=6, axis=y, at=(0.045, -1.18, 0)), box(0.17, 0.12, 0.09, at=(0, -1.375, 0)), box(0.15, 0.08, 0.08, at=(0, -1.13, 0))] | mat("gun")
+# ---- stub: saddle that carries the rotor pod
+_stub = box(0.42, 0.62, 0.26, at=(0.72, 0.2, 0.13)) | bevel(top_rim, 0.05) | mat("foe")
+_smark = box(0.14, 0.34, 0.06, at=(0.8, 0.2, 0.265)) | bevel(top_rim, 0.018) | mat("foeMark")
+#each L,1 R,-1
+body__trunk$1 = _trunk | move($2 * 0.4, 0, 0.47)
+body__tcore$1 = _tcore | move($2 * 0.4, 0, 0.47)
+body__lip$1 = _lip | move($2 * 0.4, 0, 0.47)
+body__vane$1 = _vane | move($2 * 0.4, 0, 0.47)
+body__eplate$1 = _eplate | move($2 * 0.4, 0, 0.47)
+body__collar$1 = _collar | move($2 * 0.4, 0, 0.45)
+body__shell$1 = _shell | move($2 * 0.4, 0, 0.43)
+body__fire$1 = _fire | move($2 * 0.4, 0, 0.43)
+body__gbox$1 = _gbox | move($2 * 0.725, 0, -0.2)
+body__guns$1 = _guns | move($2 * 0.725, 0, -0.2)
+body__stub$1 = _stub | scale($2, 1, 1)
+body__smark$1 = _smark | scale($2, 1, 1)
+#end
+
+# ---- rotor pods: dark ring under armour segments, two of them red; motor and sensor blocks
+_bore = ring(0.545, -1, 1) | mat("foeDark")
+_pcore = ring(0.66, -0.13, 0.17) | mat("foeDark") | cut(_bore)
+_seg = ring(0.69, -0.14, 0.22) | bevel(top_rim, 0.055) | mat("foe") | cut(_bore) | cut([box(0.05, 2, 1), box(2, 0.05, 1)] | rot(0, 0, 22.5) | mat("foeDark"))
+_red = ring(0.7, 0.05, 0.236) | bevel(top_rim, 0.055) | mat("foeMark") | cut(ring(0.56, -1, 1)) | intersect([wedge(0.52, 0.95), wedge(-0.95, -0.52)])
+_clamp = ring(0.71, -0.09, 0.24) | bevel(top_rim, 0.03) | mat("foe2") | cut(ring(0.53, -1, 1)) | intersect([wedge(1.96, 2.36), wedge(-2.36, -1.96)])
+_stator = [box(1.16, 0.09, 0.06), box(0.09, 1.16, 0.06)] | rot(0, 0, 45) | move(0, 0, -0.1) | mat("foeDark")
+_motor = box(0.25, 0.58, 0.31, at=(0.585, 0, -0.005)) | bevel(top_rim, 0.045) | mat("foe2") | cut(box(0.1, 0.36, 0.13, at=(0.71, 0, 0)) | mat("foeDark")) | cut(_bore)
+_mlid = box(0.15, 0.34, 0.06, at=(0.6, 0, 0.16)) | mat("foe")
+_head = box(0.42, 0.22, 0.28, at=(0, -0.69, 0.0)) | bevel(top_rim, 0.045) | mat("foe2") | cut(box(0.25, 0.1, 0.085, at=(0, -0.8, 0.03)) | mat("foeDark")) | cut(_bore)
+_heye = box(0.245, 0.05, 0.075, at=(0, -0.768, 0.03)) | mat("foeEye")
+_hub = [cone(0.14, 0.1, 0.11, segs=8, at=(0, 0, 0)) | mat("gun"), cone(0.09, 0.045, 0.06, segs=8, at=(0, 0, 0.08)) | mat("foe2")]
+_blade = [extrude2d([(-0.045, -0.08), (0.045, -0.08), (0.085, -0.43), (-0.065, -0.43)], -0.013, 0.013) | mat("steel"), extrude2d([(-0.067, -0.43), (0.087, -0.43), (0.092, -0.515), (-0.072, -0.515)], -0.016, 0.016) | mat("foeMark")] | rot(0, 16, 0)
+_blades = _blade | radial(5)
+# ---- rocket boxes
+_rack = box(0.25, 0.72, 0.23, at=(0, -0.16, 0)) | bevel(top_rim, 0.03) | mat("foe2") | cut([box(0.09, 0.2, 0.08, at=(0.053, -0.5, 0.05)), box(0.09, 0.2, 0.08, at=(-0.053, -0.5, 0.05)), box(0.09, 0.2, 0.08, at=(0.053, -0.5, -0.05)), box(0.09, 0.2, 0.08, at=(-0.053, -0.5, -0.05))] | mat("foeDark"))
+_rband = box(0.265, 0.08, 0.05, at=(0, -0.3, 0.105)) | bevel(top_rim, 0.02) | mat("foe")
+#each L,1 R,-1
+pod$1__core = _pcore | move($2 * 1.42, 0.2, 0.02)
+pod$1__seg = _seg | move($2 * 1.42, 0.2, 0)
+pod$1__red = _red | scale($2, 1, 1) | move($2 * 1.42, 0.2, 0)
+pod$1__clamp = _clamp | scale($2, 1, 1) | move($2 * 1.42, 0.2, 0)
+pod$1__stator = _stator | move($2 * 1.42, 0.2, 0.0)
+pod$1__motor = _motor | scale($2, 1, 1) | move($2 * 1.42, 0.2, 0.055)
+pod$1__mlid = _mlid | scale($2, 1, 1) | move($2 * 1.42, 0.2, 0.055)
+pod$1__head = _head | move($2 * 1.42, 0.2, 0.03)
+pod$1__heye = _heye | move($2 * 1.42, 0.2, 0.03)
+fan$1__hub = _hub | move($2 * 1.42, 0.2, 0.055)
+fan$1__blades = _blades | scale($2, 1, 1) | move($2 * 1.42, 0.2, 0.06)
+rack$1__box = _rack | move($2 * 0.9, 0, -0.14)
+rack$1__band = _rband | move($2 * 0.9, 0, -0.14)
+rack$1__msl = load("rack$1#2-5")
+fin$1__stab = load("fin$1#0") | cut(box(0.5, 0.045, 1, at=($2 * 0.47, 2.1, 0.1)) | mat("foeDark"))
+fin$1__fin = load("fin$1#1") | cut(box(1, 0.04, 0.32, at=($2 * 0.8, 2.13, 0.2)) | mat("foeDark"))
+fin$1__tip = load("fin$1#2")
+fin$1__root = box(0.13, 0.34, 0.14, at=($2 * 0.74, 2.06, 0.16)) | bevel(sharp, 0.03) | mat("foe2")
+#end
+
+# ---- chin turret: ring, armoured ball, mantlet, sleeved twin barrels
+turret__ring = load("turret#0")
+turret__ball = load("turret#1")
+turret__cheek = [box(0.07, 0.3, 0.2, at=(0.185, -1.76, -0.53)), box(0.07, 0.3, 0.2, at=(-0.185, -1.76, -0.53))] | bevel(sharp, 0.02) | mat("foe")
+turret__mantlet = box(0.24, 0.16, 0.17, at=(0, -1.92, -0.52)) | bevel(sharp, 0.03) | mat("foeDark")
+turret__guns = [cyl(0.034, 0.48, segs=6, axis=y, at=(0.06, -2.18, -0.52)), cyl(0.034, 0.48, segs=6, axis=y, at=(-0.06, -2.18, -0.52)), cyl(0.046, 0.12, segs=6, axis=y, at=(0.06, -2.05, -0.52)), cyl(0.046, 0.12, segs=6, axis=y, at=(-0.06, -2.05, -0.52)), box(0.2, 0.08, 0.085, at=(0, -2.39, -0.52))] | mat("gun")
+# ---- tail turret
+turretB__ring = load("turretB#0")
+turretB__base = cyl(0.225, 0.05, segs=10, at=(0, 1.62, 0.36)) | mat("foe2")
+turretB__box = load("turretB#1") | mat("foe") | cut(box(0.12, 0.2, 0.2, at=(0, 1.44, 0.5)) | mat("foeDark"))
+turretB__cheek = [box(0.075, 0.3, 0.12, at=(0.15, 1.6, 0.48)), box(0.075, 0.3, 0.12, at=(-0.15, 1.6, 0.48))] | bevel(sharp, 0.02) | mat("foe2")
+turretB__lid = box(0.16, 0.16, 0.04, at=(0, 1.65, 0.59)) | bevel(top_rim, 0.015) | mat("foe2")
+turretB__eye = box(0.1, 0.05, 0.06, at=(0, 1.515, 0.52)) | mat("foeEye")
+turretB__guns = [cyl(0.026, 0.44, segs=6, axis=y, at=(0.09, 1.24, 0.48)), cyl(0.026, 0.44, segs=6, axis=y, at=(-0.09, 1.24, 0.48)), cyl(0.04, 0.07, segs=6, axis=y, at=(0.09, 1.06, 0.48)), cyl(0.04, 0.07, segs=6, axis=y, at=(-0.09, 1.06, 0.48))] | mat("gun")

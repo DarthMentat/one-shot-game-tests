@@ -1,0 +1,57 @@
+# HOVER TANK: arrowhead deck in plates over a segmented cushion, two ducted lift fans, twin guns.
+# --- kit shared by all ground vehicles: slab = chamfered plate, side = outline (y, z) extruded across x, fwd = lathe profile (r, distance) pointing at the nose
+def slab(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(top_rim, b)
+def side(p, x0, x1) = extrude2d(p, x0, x1) | rot(90, 0, 0) | rot(0, 0, 90)
+def fwd(p, x, y, z, n=10) = revolve(p, segs=n) | rot(90, 0, 0) | move(x, y, z)
+def seam(y, w=0.02) = box(3, w, 3, at=(0, y, 0))
+def slat(w, x, y, z, d=0.045) = box(w, d, 0.018) | rot(-32, 0, 0) | move(x, y, z)
+def bow(m) = m | rot(6.9, 0, 0) | move(0, -0.42, 0.375)
+
+# --- cushion and hull
+body__cushion = load("body#0") | cut([seam(y, 0.024) for y in [-0.33, 0.05, 0.43]])
+body__cushcore = load("body#0") | move(0, 0, -0.12) | scale(0.95, 0.96, 0.9) | move(0, 0, 0.12) | mat("gun")
+body__waist = load("body#1")
+body__core = load("body#2") | move(0, 0, -0.3) | scale(0.96, 0.97, 0.8) | move(0, 0, 0.3) | mat("foeDark")
+body__deck = load("body#2") | cut(seam(0.15, 0.016))
+body__bow = bow(union([slab(0.2, 0.34, 0.06, -0.08, 0, 0.004), slab(0.055, 0.34, 0.06, 0.1575, 0, 0.004)])) | mat("foe2")
+body__band = bow(slab(0.095, 0.345, 0.066, 0.0775, 0, 0.004, 0.015)) | mat("foeMark")
+body__well = load("body#5-9")
+body__brow = [slab(0.26, 0.05, 0.03, 0, -0.715, 0.36, 0.012), box(0.03, 0.06, 0.085, at=(0.115, -0.73, 0.325)), box(0.03, 0.06, 0.085, at=(-0.115, -0.73, 0.325))] | mat("foeDark")
+# engine spine with a grille
+body__spine = slab(0.2, 0.5, 0.15, 0, 0.5, 0.425, 0.025) | cut(box(0.115, 0.37, 0.1, at=(0, 0.5, 0.5))) | mat("foe2")
+body__pit = box(0.13, 0.39, 0.02, at=(0, 0.5, 0.455)) | mat("gun")
+body__slats = [slat(0.12, 0, 0.36 + i * 0.07, 0.48) for i in range(5)] | mat("darksteel")
+#each L,1,18,18,21 R,-1,23,23,26
+# lift fan: rolled lip duct, dark floor, guard bars
+body__duct$1 = revolve([(0.2, 0.3), (0.258, 0.3), (0.266, 0.42), (0.255, 0.465), (0.212, 0.475), (0.2, 0.45), (0.2, 0.3)], segs=12) | move($2 * 0.31, 0.44, 0) | mat("foe")
+body__ductband$1 = pipe(0.274, 0.25, 0.04, segs=12) | move($2 * 0.31, 0.44, 0.385) | mat("foe2")
+body__floor$1 = load("body#$3")
+# engine nozzle: ring with a glowing throat
+body__nozzle$1 = pipe(0.075, 0.052, 0.13, segs=10) | rot(90, 0, 0) | move($2 * 0.1, 0.805, 0.34) | mat("heat")
+body__glow$1 = cyl(0.056, 0.03, segs=10, axis=y, at=($2 * 0.1, 0.868, 0.34)) | mat("foeGlow")
+body__lampbox$1 = slab(0.1287, 0.1014, 0.0975, $2 * 0.26, -0.5696, 0.3739, 0.0218) | cut(box(0.092, 0.0624, 0.064, at=($2 * 0.26, -0.6242, 0.37))) | mat("foeDark")
+body__lamp$1 = box(0.0874, 0.0296, 0.0546, at=($2 * 0.26, -0.6164, 0.3677)) | mat("lampWarm")
+# side armour: two plates each on a dark carrier
+skirt$1__front = load("skirt$1#1") | cut(seam(-0.1))
+skirt$1__rear = load("skirt$1#0") | cut([seam(0.3), seam(0.46)])
+skirt$1__back = [box(0.05, 0.46, 0.13, at=($2 * 0.545, 0.38, 0.25)), box(0.05, 0.36, 0.13) | rot(0, 0, $2 * -11.5) | move($2 * 0.5, -0.1, 0.25)] | mat("foeDark")
+skirt$1__mark = load("skirt$1#2")
+fan$1__hub = cone(0.065, 0.045, 0.085, segs=8, at=($2 * 0.31, 0.44, 0.435)) | mat("steel")
+fan$1__blade = [box(0.085, 0.165, 0.02) | rot(0, $2 * 28, 0) | move(0, 0.115, 0) | rot(0, 0, i * 72) | move($2 * 0.31, 0.44, 0.415) for i in range(5)] | mat("foe2")
+#end
+
+# --- turret
+turret__core = load("turret#0") | move(0, 0.06, -0.48) | scale(0.9, 0.95, 0.9) | move(0, -0.06, 0.48) | mat("foeDark")
+turret__ring = cyl(0.17, 0.05, segs=12, at=(0, -0.06, 0.405)) | mat("foeDark")
+turret__skin = load("turret#0")
+turret__band = slab(0.25, 0.062, 0.03, 0, 0.085, 0.556, 0.01) | mat("foeMark")
+turret__cheek = [extrude2d([(0.16, -0.215), (0.185, -0.235), (0.22, -0.13), (0.22, 0.03), (0.17, 0.03), (0.17, -0.12)], 0.43, 0.525) | bevel(top_rim, 0.018), extrude2d([(-0.16, -0.215), (-0.17, -0.12), (-0.17, 0.03), (-0.22, 0.03), (-0.22, -0.13), (-0.185, -0.235)], 0.43, 0.525) | bevel(top_rim, 0.018)] | mat("foe")
+turret__sight = [slab(0.167, 0.1275, 0.0935, 0, -0.0127, 0.574, 0.0213), box(0.026, 0.0765, 0.0638, at=(-0.0705, -0.085, 0.5698)), box(0.026, 0.0765, 0.0638, at=(0.0705, -0.085, 0.5698)), box(0.167, 0.0765, 0.03, at=(0, -0.085, 0.5485))] | mat("foeDark")
+turret__eye = box(0.115, 0.04, 0.0425, at=(0, -0.085, 0.58)) | mat("foeEye")
+
+# --- twin guns in armoured sleeves
+#each L,1 R,-1
+barrel__sleeve$1 = side([(-0.12, 0.425), (-0.34, 0.425), (-0.37, 0.445), (-0.37, 0.495), (-0.34, 0.52), (-0.12, 0.525)], 0.05, 0.15) | bevel(sharp, 0.012) | cut(box(0.2, 0.02, 0.06, at=[(0.1, -0.24, 0.52), (0.1, -0.29, 0.52)])) | scale($2, 1, 1) | mat("foe2")
+barrel__tube$1 = fwd([(0, 0), (0.042, 0), (0.042, 0.07), (0.031, 0.09), (0.029, 0.33), (0.046, 0.34), (0.046, 0.42), (0.026, 0.42), (0.02, 0.38), (0, 0.38)], $2 * 0.1, -0.36, 0.47, 8) | mat("gun")
+#end
+barrel__yoke = box(0.12, 0.09, 0.06, at=(0, -0.25, 0.465)) | mat("foeDark")

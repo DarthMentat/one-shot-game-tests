@@ -1,0 +1,63 @@
+# SUPPLY TRUCK, crates: armoured cab with framed glass, stake bed.
+# --- kit shared by all ground vehicles: slab = chamfered plate, side = outline (y, z) extruded across x, fwd = lathe profile (r, distance) pointing at the nose
+def slab(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(top_rim, b)
+def side(p, x0, x1) = extrude2d(p, x0, x1) | rot(90, 0, 0) | rot(0, 0, 90)
+def fwd(p, x, y, z, n=10) = revolve(p, segs=n) | rot(90, 0, 0) | move(x, y, z)
+def seam(y, w=0.02) = box(3, w, 3, at=(0, y, 0))
+def slat(w, x, y, z, d=0.045) = box(w, d, 0.018) | rot(-32, 0, 0) | move(x, y, z)
+def wheel(r, w, x, y) = revolve([(0, 0), (r * 0.72, 0), (r, 0.03), (r, w - 0.03), (r * 0.78, w), (r * 0.6, w - 0.03), (0, w - 0.03)], segs=10) | rot(0, 90, 0) | move(x, y, r)
+def rim(r, x, y) = cone(r * 0.6, r * 0.34, 0.05, segs=8) | rot(0, 90, 0) | move(x, y, r)
+def screen(m) = m | rot(63.6, 0, 0) | move(0, -0.712, 0.585)
+
+# --- frame, cab
+body__frame = load("body#0")
+body__cabcore = load("body#1") | move(0, 0.6, -0.46) | scale(0.93, 0.9, 0.9) | move(0, -0.6, 0.46) | mat("foeDark")
+body__cab = load("body#1") | bevel(sharp, 0.014) | cut([box(0.05, 0.018, 0.34, at=(q * 0.31, -0.665, 0.46)) for q in [-1, 1]]) | cut([box(0.05, 0.018, 0.34, at=(q * 0.31, -0.395, 0.46)) for q in [-1, 1]]) | cut([box(0.05, 0.27, 0.018, at=(q * 0.31, -0.53, 0.3)) for q in [-1, 1]])
+body__screenframe = screen(slab(0.57, 0.225, 0.05, 0, 0, 0, 0.012) | cut(box(0.235, 0.15, 0.06, at=[(0.131, 0, 0.02), (-0.131, 0, 0.02)]))) | mat("foe2")
+body__screen = screen(box(0.5, 0.16, 0.02, at=(0, 0, 0.0))) | mat("foeGlass")
+body__roof = [slab(0.5, 0.1, 0.045, 0, -0.44, 0.728, 0.015), slab(0.5, 0.1, 0.045, 0, -0.555, 0.728, 0.015)] | mat("foe2")
+body__mark = slab(0.1, 0.225, 0.03, -0.2, -0.497, 0.747, 0.01) | mat("foeMark")
+body__cupola = cyl(0.0788, 0.05, segs=8, at=(0.1, -0.5, 0.752)) | bevel(top_rim, 0.015) | mat("foeDark")
+body__lid = cyl(0.0503, 0.05, segs=8, at=(0.1, -0.495, 0.794)) | bevel(top_rim, 0.02) | mat("foe2")
+body__hinge = box(0.06, 0.04, 0.05, at=(0.1, -0.4363, 0.789)) | mat("foeDark")
+# front: grille in a frame, stepped bumper with hooks
+body__grille = box(0.4, 0.04, 0.14, at=(0, -0.895, 0.355)) | cut(box(0.35, 0.04, 0.1, at=(0, -0.92, 0.355))) | mat("foe2")
+body__grillpit = box(0.36, 0.02, 0.11, at=(0, -0.888, 0.355)) | mat("gun")
+body__grillbars = [box(0.35, 0.025, 0.02, at=(0, -0.905, 0.33 + i * 0.035)) for i in range(2)] | mat("darksteel")
+body__bumper = [slab(0.68, 0.09, 0.08, 0, -0.875, 0.24), box(0.05, 0.05, 0.06, at=(0.2, -0.925, 0.235)), box(0.05, 0.05, 0.06, at=(-0.2, -0.925, 0.235))] | mat("foe2")
+body__bed = load("body#34")
+body__tailgate = [slab(0.32, 0.1, 0.035, 0, 0, 0, 0.012) | rot(-90, 0, 0) | move(q * 0.168, 0.895, 0.41) for q in [-1, 1]] | mat("foe")
+body__latch = [box(0.05, 0.035, 0.06, at=(q * 0.2, 0.915, 0.365)) for q in [-1, 1]] | mat("foeDark")
+#each L,1,11,12,13,16,17-21 R,-1,22,23,24,27,28-32
+body__door$1 = load("body#$3")
+body__guards$1 = load("body#$4,$5")
+body__mirror$1 = load("body#$6")
+body__stakes$1 = load("body#$7")
+body__lampbox$1 = slab(0.132, 0.104, 0.1, $2 * 0.23, -0.891, 0.444, 0.0224) | cut(box(0.0944, 0.064, 0.0656, at=($2 * 0.23, -0.947, 0.44))) | mat("foeDark")
+body__lamp$1 = box(0.0896, 0.0304, 0.056, at=($2 * 0.23, -0.939, 0.4376)) | mat("lampWarm")
+#end
+# side stores between the axles: fuel tank left, tool box right
+body__fuel = cyl(0.075, 0.32, segs=8, axis=y, at=(0.29, -0.13, 0.225)) | bevel(outer_rim, 0.015) | mat("steel")
+body__straps = [box(0.16, 0.03, 0.16, at=(0.285, -0.13 + q * 0.09, 0.227)) for q in [-1, 1]] | mat("foeDark")
+body__tools = slab(0.13, 0.3, 0.13, -0.29, -0.13, 0.23, 0.02) | cut(box(0.05, 0.018, 0.2, at=(-0.355, -0.13, 0.23))) | mat("foe2")
+# exhaust stack: silencer and open pipe
+body__silencer = cyl(0.045, 0.2, segs=8, at=(-0.33, -0.31, 0.52)) | bevel(outer_rim, 0.012) | mat("heat")
+body__stack = pipe(0.033, 0.018, 0.5, segs=8) | move(-0.33, -0.31, 0.6) | mat("steel")
+
+# --- crates: body and lid apart on a dark core, strapped down
+def crate(x, y, w, d, h, a=0) = union([box(w, d, h - 0.07, at=(0, 0, h / 2 - 0.035)), slab(w, d, 0.052, 0, 0, h - 0.026, 0.018)]) | rot(0, 0, a) | move(x, y, 0.36)
+def inner(x, y, w, d, h, a=0) = box(w - 0.03, d - 0.03, h - 0.03, at=(0, 0, h / 2 - 0.01)) | rot(0, 0, a) | move(x, y, 0.36)
+cargo__core = [inner(-0.16, -0.06, 0.3, 0.36, 0.26), inner(0.17, 0.7, 0.26, 0.26, 0.3), inner(0.17, -0.06, 0.27, 0.38, 0.2, 3.4), inner(0, 0.36, 0.58, 0.34, 0.3), inner(-0.15, 0.7, 0.29, 0.28, 0.2, -5.7)] | mat("foeDark")
+cargo__wood = [crate(-0.16, -0.06, 0.3, 0.36, 0.26), crate(0.17, 0.7, 0.26, 0.26, 0.3)] | mat("wood")
+cargo__green = [crate(0.17, -0.06, 0.27, 0.38, 0.2, 3.4), crate(-0.147, 0.36, 0.286, 0.34, 0.3), crate(0.147, 0.36, 0.286, 0.34, 0.3)] | mat("green")
+cargo__ochre = crate(-0.15, 0.7, 0.29, 0.28, 0.2, -5.7) | mat("ochre")
+cargo__straps = load("cargo#1,2,4,5,7,8,10,11,13,14")
+cargo__mark = load("cargo#15") | move(-0.04, 0, 0.003)
+
+# --- wheels: shouldered tyres with a dished rim
+#each 1,-0.58 2,0.3 3,0.64
+axle$1__beam = load("axle$1#0")
+axle$1__tyre = [wheel(0.15, 0.13, 0.23, $2), wheel(0.15, 0.13, 0.23, $2 * -1) | rot(0, 0, 180)] | mat("rubber")
+axle$1__rim = [rim(0.15, 0.348, $2), rim(0.15, 0.348, $2 * -1) | rot(0, 0, 180)] | mat("foe2")
+axle$1__spokes = load("axle$1#3,4,7,8")
+#end

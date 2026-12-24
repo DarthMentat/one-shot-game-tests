@@ -1,0 +1,122 @@
+# STRIKE FIGHTER. It is only about 65 texels long in the game (1 texel = .03), so: large calm pale ceramic faces, dark only where it means something
+# (intakes, door gaps, spine channel, nozzles), orange bands at least three texels wide, and no seam lines across the pale skin.
+def seam(y, w=0.026) = box(3, w, 3, at=(0, y, 0)) | mat("hero2")
+def lo(s) = loft(s) | rot(90, 0, 0)
+def span(s) = loft(s) | rot(90, 0, 90)
+def prof(p, y0, y1) = extrude2d(p, -y1, -y0) | rot(90, 0, 0)
+# chamfered rectangle: section at y, half width a, half height b, chamfer c, centre x, z
+def sec(y, a, b, c, x=0, z=0) = (-y, [(x+a, z-b+c), (x+a, z+b-c), (x+a-c, z+b), (x-a+c, z+b), (x-a, z+b-c), (x-a, z-b+c), (x-a+c, z-b), (x+a-c, z-b)])
+# wing section at station x: leading edge a, trailing edge b, thickness t, height z
+def rib(x, a, b, t, z=0) = (x, [(a, z-0.06*t), (a, z+0.06*t), (a+0.28*(b-a), z+0.5*t), (a+0.72*(b-a), z+0.45*t), (b, z+0.05*t), (b, z-0.05*t), (a+0.72*(b-a), z-0.45*t), (a+0.28*(b-a), z-0.5*t)])
+
+# ---- hull
+body__skin = load("body#0") | cut(box(0.13, 0.33, 0.12, at=[(0.25, 0.35, 0.125), (-0.25, 0.35, 0.125)]) | mat("heroDark")) | cut(box(0.19, 0.34, 0.2, at=[(0.27, -0.24, -0.02), (-0.27, -0.24, -0.02)]) | mat("heroDark"))
+body__nose = load("body#1")
+body__band = load("body#0") | scale(1.06, 1, 1.06) | intersect(box(1, 0.05, 1, at=(0, -1.0, 0))) | mat("heroMark")
+body__probe = cyl(0.009, 0.14, segs=6, axis=y, at=(0, -1.3, 0)) | mat("steel")
+
+# ---- canopy: one clear shell, a frame that follows its surface
+_glass = load("body#6") | move(0, 0.565, -0.08) | scale(1.14, 1.0, 1.05) | move(0, -0.565, 0.08)
+_shell = load("body#6") | move(0, 0.565, -0.08) | scale(1.3, 1.03, 1.16) | move(0, -0.565, 0.08)
+body__canopy = _glass
+body__frame = _shell | intersect([box(1, 0.04, 1, at=(0, -0.565, 0)), box(1, 0.05, 1, at=(0, -0.3, 0))]) | mat("hero")
+
+# ---- spine: slate fairing with a recessed cooling channel
+body__spine = load("body#2") | bevel(top_rim, 0.02) | cut(box(0.08, 0.26, 0.1, at=(0, 0.1, 0.25)) | mat("heroDark"))
+body__vanes = [box(0.09, 0.05, 0.036, at=(0, 0.055 + i * 0.09, 0.218)) for i in range(2)] | mat("steel")
+body__mark = box(0.07, 0.2, 0.05, at=(0, 0.5, 0.2)) | bevel(top_rim, 0.015) | mat("heroMark")
+body__camera = load("body#27")
+
+#each L,1 R,-1
+# ---- step plate beside the cockpit, flush with the upper chine
+body__step$1 = sheet([[($2 * 0.205, -0.3, 0.056), ($2 * 0.125, -0.3, 0.121)], [($2 * 0.168, -0.62, 0.044), ($2 * 0.118, -0.62, 0.088)]], t=0.03) | mat("hero2")
+# ---- nacelle: open raked intake, three bays under the doors
+_mouth$1 = box(0.19, 0.42, 0.2, at=($2 * 0.27, -0.28, -0.02)) | bevel(all, 0.03) | mat("heroDark")
+_pits$1 = [box(0.13, 0.23, 0.12, at=($2 * 0.25, 0.01, 0.125)), box(0.13, 0.33, 0.12, at=($2 * 0.25, 0.35, 0.125)), box(0.12, 0.24, 0.12, at=($2 * 0.25, 0.69, 0.125))] | mat("heroDark")
+_trunk$1 = load("body#9") | scale($2, 1, 1)
+body__nac$1 = _trunk$1 | intersect(_trunk$1 | move(0, 0.05, 0)) | cut(_mouth$1) | cut(_pits$1) | cut([seam(0.154), seam(0.546)])
+body__naccore$1 = box(0.2, 0.9, 0.16, at=($2 * 0.253, 0.42, -0.02)) | mat("heroDark")
+body__lip$1 = load("body#10") | scale($2, 1, 1) | cut(_mouth$1) | cut(_pits$1)
+body__rims$1 = [box(0.17, 0.27, 0.06, at=($2 * 0.25, 0.01, 0.1)), box(0.17, 0.37, 0.06, at=($2 * 0.25, 0.35, 0.1)), box(0.16, 0.27, 0.054, at=($2 * 0.25, 0.69, 0.097))] | mat("heroDark") | cut(_pits$1)
+body__round$1 = cyl(0.026, 0.13, segs=6, axis=y, at=($2 * 0.25, 0.035, 0.094)) | mat("white")
+body__tip$1 = cone(0.004, 0.026, 0.08, segs=6) | rot(-90, 0, 0) | move($2 * 0.25, -0.066, 0.094) | mat("heroMark")
+body__pipe$1 = cyl(0.022, 0.32, segs=6, axis=y, at=($2 * 0.212, 0.35, 0.088)) | mat("copper")
+body__works$1 = [box(0.055, 0.1, 0.05, at=($2 * 0.28, 0.27, 0.085)), box(0.055, 0.12, 0.05, at=($2 * 0.28, 0.42, 0.085))] | mat("steel")
+# ---- wing root: blended fairing from the nacelle to the wing, slate boom under the fin
+body__glove$1 = load("body#16") | scale($2, 1, 1) | cut(_mouth$1)
+body__root$1 = lo([(-0.66, [($2 * 0.34, 0), ($2 * 0.34, 0.085), ($2 * 0.385, 0.085), ($2 * 0.465, 0.056), ($2 * 0.465, 0)]), (-0.1, [($2 * 0.34, 0), ($2 * 0.34, 0.09), ($2 * 0.385, 0.088), ($2 * 0.475, 0.056), ($2 * 0.475, 0)]), (0.2, [($2 * 0.34, -0.03), ($2 * 0.34, 0.03), ($2 * 0.36, 0.03), ($2 * 0.385, 0.01), ($2 * 0.385, -0.03)])]) | mat("hero") | cut(_mouth$1)
+body__boom$1 = lo([sec(1.02, 0.03, 0.022, 0.01, $2 * 0.405, 0.055), sec(0.86, 0.045, 0.034, 0.018, $2 * 0.405, 0.062), sec(0.7, 0.045, 0.036, 0.018, $2 * 0.405, 0.064), sec(0.56, 0.02, 0.014, 0.006, $2 * 0.4, 0.074)]) | mat("hero2")
+
+# ---- doors
+hatch$1__plate = box(0.17, 0.255, 0.02, at=($2 * 0.25, 0.008, 0.144)) | bevel(top_rim, 0.012) | mat("hero2")
+hatch$1__under = box(0.15, 0.235, 0.012, at=($2 * 0.25, 0.008, 0.13)) | mat("heroMark")
+brake$1__plate = box(0.16, 0.255, 0.022, at=($2 * 0.25, 0.7, 0.138)) | bevel(top_rim, 0.014) | mat("hero") | cut(box(0.1, 0.028, 0.03, at=($2 * 0.25, 0.65, 0.148)) | mat("hero2"))
+brake$1__under = box(0.14, 0.235, 0.012, at=($2 * 0.25, 0.7, 0.124)) | mat("heroMark")
+
+# ---- nozzle: petals and a steel collar round the hot throat
+nozzle$1__shroud = load("nozzle$1#0") | cut(box(0.022, 0.12, 0.12, at=[($2 * 0.25 - 0.034, 1.12, 0.1), ($2 * 0.25 + 0.034, 1.12, 0.1)]) | mat("heat"))
+nozzle$1__glow = load("nozzle$1#1")
+nozzle$1__collar = lo([sec(1.035, 0.122, 0.115, 0.05, $2 * 0.25), sec(0.985, 0.122, 0.115, 0.05, $2 * 0.25)]) | mat("steel")
+
+# ---- wing: one calm pale panel, a gap over the dark box structure, the raised orange band, the tip
+_wing$1 = span([rib($2 * 0.38, -0.14, 0.78, 0.085), rib($2 * 0.54, -0.03, 0.64, 0.075), rib($2 * 0.98, -0.44, -0.05, 0.045, 0.01)])
+wing$1__skin = _wing$1 | cut(box(0.03, 2, 1, at=($2 * 0.795, 0, 0))) | mat("hero")
+wing$1__band = _wing$1 | scale(1, 1, 1.2) | intersect(box(0.115, 2, 1, at=($2 * 0.8675, 0, 0))) | mat("heroMark")
+wing$1__core = _wing$1 | move($2 * -0.68, -0.17, 0) | scale(0.97, 0.94, 0.7) | move($2 * 0.68, 0.17, 0) | mat("heroDark")
+wing$1__hinge = load("wing$1#1")
+wing$1__pylon = load("wing$1#2")
+wing$1__tip = lo([sec(0.12, 0.022, 0.022, 0.008, $2 * 0.995, 0.01), sec(0.03, 0.034, 0.038, 0.014, $2 * 0.995, 0.01), sec(-0.4, 0.034, 0.038, 0.014, $2 * 0.995, 0.01), sec(-0.56, 0.01, 0.01, 0.003, $2 * 0.995, 0.01)]) | cut(seam(-0.27, 0.03)) | mat("hero2")
+wing$1__tipcore = box(0.04, 0.1, 0.045, at=($2 * 0.995, -0.27, 0.01)) | mat("heroDark")
+wing$1__nav = load("wing$1#4")
+aileron$1 = load("aileron$1")
+fin$1__skin = load("fin$1#0")
+fin$1__mark = load("fin$1#1")
+canard$1 = load("canard$1")
+
+# ---- cannon
+gun$1__pod = load("gun$1#0") | cut(box(0.2, 0.04, 0.03, at=[($2 * 0.43, -0.18, 0.03), ($2 * 0.43, -0.09, 0.03)]) | mat("gun"))
+gun$1__barrel = [cyl(0.019, 0.26, segs=6, axis=y, at=($2 * 0.41, -0.38, -0.03)), cyl(0.019, 0.26, segs=6, axis=y, at=($2 * 0.45, -0.38, -0.03))] | mat("gun")
+gun$1__brake = box(0.085, 0.06, 0.05, at=[($2 * 0.43, -0.3, -0.03), ($2 * 0.43, -0.5, -0.03)]) | bevel(all, 0.012) | mat("gun")
+
+# ---- upgrade: second pair of cannon in slate wing pods
+gun2$1__pod = lo([sec(0.3, 0.03, 0.03, 0.012, $2 * 0.72, -0.08), sec(0.12, 0.065, 0.065, 0.024, $2 * 0.72, -0.08), sec(-0.42, 0.055, 0.055, 0.02, $2 * 0.72, -0.08)]) | mat("hero2")
+gun2$1__band = lo([sec(-0.28, 0.07, 0.07, 0.027, $2 * 0.72, -0.08), sec(-0.33, 0.069, 0.069, 0.026, $2 * 0.72, -0.08)]) | mat("heroMark")
+gun2$1__barrel = [cyl(0.021, 0.22, segs=6, axis=y, at=($2 * 0.695, -0.51, -0.08)), cyl(0.021, 0.22, segs=6, axis=y, at=($2 * 0.745, -0.51, -0.08))] | mat("gun")
+gun2$1__brake = box(0.105, 0.05, 0.055, at=($2 * 0.72, -0.57, -0.08)) | bevel(all, 0.012) | mat("steel")
+# ---- upgrade: missile rack
+rack$1__rail = box(0.13, 0.34, 0.035, at=($2 * 0.885, -0.2, -0.05)) | bevel(all, 0.01) | mat("heroDark")
+rack$1__body = cyl(0.03, 0.42, segs=8, axis=y, at=[($2 * 0.845, -0.22, -0.075), ($2 * 0.925, -0.22, -0.075)]) | mat("white")
+rack$1__ring = cyl(0.033, 0.04, segs=8, axis=y, at=[($2 * 0.845, -0.36, -0.075), ($2 * 0.925, -0.36, -0.075)]) | mat("heroDark")
+rack$1__head = [cone(0.005, 0.03, 0.17, segs=8) | rot(-90, 0, 0) | move($2 * x, -0.515, -0.075) for x in [0.845, 0.925]] | mat("heroMark")
+rack$1__fins = [box(0.012, 0.1, 0.12, at=($2 * 0.845, -0.05, -0.075)), box(0.012, 0.1, 0.12, at=($2 * 0.925, -0.05, -0.075)), box(0.2, 0.1, 0.012, at=($2 * 0.885, -0.05, -0.075))] | mat("hero2")
+
+# ---- upgrade: bomb canisters behind the wing roots
+pod__can$1 = lo([sec(0.98, 0.055, 0.05, 0.02, $2 * 0.54, -0.09), sec(0.86, 0.075, 0.07, 0.026, $2 * 0.54, -0.09), sec(0.3, 0.075, 0.07, 0.026, $2 * 0.54, -0.09), sec(-0.02, 0.025, 0.025, 0.008, $2 * 0.54, -0.09)]) | mat("hero2")
+pod__band$1 = lo([sec(0.84, 0.081, 0.076, 0.029, $2 * 0.54, -0.09), sec(0.77, 0.081, 0.076, 0.029, $2 * 0.54, -0.09)]) | mat("heroMark")
+pod__fins$1 = [box(0.19, 0.1, 0.02, at=($2 * 0.54, 1.0, -0.09)), box(0.02, 0.1, 0.16, at=($2 * 0.54, 1.0, -0.09))] | mat("hero")
+#end
+pod__bay = load("pod#0") | cut(box(0.026, 0.6, 0.06, at=(0, 0.34, -0.26)) | mat("gun")) | cut(box(0.5, 0.026, 0.06, at=(0, 0.34, -0.26)) | mat("gun"))
+
+# ---- upgrade: ceramic armour, plates with gaps on dark trays
+armor__tray = [box(0.15, 0.27, 0.04, at=(0, 0.17, 0.222)), box(0.13, 0.2, 0.04, at=(0, 0.46, 0.205))] | mat("heroDark")
+armor__top = [box(0.19, 0.125, 0.034, at=(0, 0.095, 0.25)), box(0.19, 0.135, 0.034, at=(0, 0.252, 0.25)), box(0.16, 0.2, 0.034, at=(0, 0.46, 0.232))] | bevel(top_rim, 0.022) | mat("white")
+#each L,1 R,-1
+armor__side$1 = extrude2d([($2 * 0.4, -0.1), ($2 * 0.5, 0.06), ($2 * 0.53, 0.44), ($2 * 0.4, 0.46)], 0.05, 0.1) | bevel(top_rim, 0.022) | mat("white")
+armor__sidetray$1 = extrude2d([($2 * 0.41, -0.06), ($2 * 0.49, 0.07), ($2 * 0.51, 0.42), ($2 * 0.41, 0.43)], 0.03, 0.08) | mat("heroDark")
+#end
+
+# ---- upgrade: dorsal booster
+boosters__body = lo([sec(1.12, 0.075, 0.065, 0.03, 0, 0.15), sec(0.8, 0.08, 0.07, 0.03, 0, 0.17), sec(0.6, 0.062, 0.045, 0.02, 0, 0.2)]) | cut(box(0.09, 0.12, 0.05, at=(0, 0.61, 0.205)) | mat("heroDark")) | mat("hero2")
+boosters__band = lo([sec(1.06, 0.084, 0.074, 0.034, 0, 0.153), sec(1.0, 0.085, 0.075, 0.034, 0, 0.157)]) | mat("heroMark")
+boosters__nozzle = load("boosters#1")
+boosters__glow = load("boosters#2")
+
+# ---- landing gear
+gear__legs = [cyl(0.022, 0.2, segs=6, at=(0, -0.62, -0.18)), cyl(0.026, 0.2, segs=6, at=(0.3, 0.34, -0.18)), cyl(0.026, 0.2, segs=6, at=(-0.3, 0.34, -0.18))] | mat("steel")
+gear__fork = [cyl(0.014, 0.12, segs=6, at=(0, -0.62, -0.3)), cyl(0.016, 0.12, segs=6, at=(0.3, 0.34, -0.3)), cyl(0.016, 0.12, segs=6, at=(-0.3, 0.34, -0.3)), box(0.13, 0.025, 0.025, at=(0, -0.62, -0.36)), box(0.09, 0.03, 0.03, at=(0.32, 0.34, -0.345)), box(0.09, 0.03, 0.03, at=(-0.32, 0.34, -0.345))] | mat("white")
+gear__tyres = [cyl(0.06, 0.03, segs=10, axis=x, at=[(0.032, -0.62, -0.36), (-0.032, -0.62, -0.36)]), cyl(0.075, 0.06, segs=10, axis=x, at=[(0.345, 0.34, -0.345), (-0.345, 0.34, -0.345)])] | mat("rubber")
+gear__doors = [box(0.016, 0.22, 0.11, at=(0.055, -0.64, -0.15)), box(0.016, 0.22, 0.11, at=(-0.055, -0.64, -0.15)), box(0.016, 0.26, 0.12, at=(0.37, 0.34, -0.17)), box(0.016, 0.26, 0.12, at=(-0.37, 0.34, -0.17))] | mat("hero")
+#each 1,L,1 2,R,-1
+panel$1__plate = box(0.19, 0.365, 0.03, at=($3 * 0.25, 0.35, 0.137)) | bevel(top_rim, 0.018) | mat("hero")
+panel$1__upper = box(0.13, 0.25, 0.024, at=($3 * 0.25, 0.37, 0.158)) | bevel(top_rim, 0.014) | mat("hero")
+#end

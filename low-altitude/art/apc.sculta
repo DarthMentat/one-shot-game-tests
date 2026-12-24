@@ -1,0 +1,67 @@
+# EIGHT-WHEELED CARRIER: boat hull in plates, big wheels outside, small turret.
+# --- kit shared by all ground vehicles: slab = chamfered plate, side = outline (y, z) extruded across x, fwd = lathe profile (r, distance) pointing at the nose
+def slab(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(top_rim, b)
+def side(p, x0, x1) = extrude2d(p, x0, x1) | rot(90, 0, 0) | rot(0, 0, 90)
+def fwd(p, x, y, z, n=10) = revolve(p, segs=n) | rot(90, 0, 0) | move(x, y, z)
+def seam(y, w=0.02) = box(3, w, 3, at=(0, y, 0))
+def slat(w, x, y, z, d=0.045) = box(w, d, 0.018) | rot(-32, 0, 0) | move(x, y, z)
+def wheel(r, w, x, y) = revolve([(0, 0), (r * 0.72, 0), (r, 0.03), (r, w - 0.03), (r * 0.78, w), (r * 0.6, w - 0.03), (0, w - 0.03)], segs=10) | rot(0, 90, 0) | move(x, y, r)
+def rim(r, x, y) = cone(r * 0.6, r * 0.34, 0.05, segs=8) | rot(0, 90, 0) | move(x, y, r)
+def trim(m) = m | rot(20.6, 0, 0) | move(0, -0.518, 0.488)
+
+# --- hull: the loft of the base model in three shells over a dark core
+body__keel = load("body#0")
+body__core = load("body#1") | move(0, 0, -0.41) | scale(0.93, 0.97, 0.92) | move(0, 0, 0.41) | mat("foeDark")
+body__skin = load("body#1") | cut(seam(0.265, 0.014))
+body__trimcore = trim(box(0.4, 0.34, 0.03, at=(0, 0, 0.006))) | mat("foeDark")
+body__trim = trim(slab(0.335, 0.285, 0.05, 0, 0, 0.018, 0.024)) | mat("foe")
+body__band = load("body#21")
+body__beam = slab(0.36, 0.06, 0.06, 0, -0.775, 0.29, 0.015) | mat("foeDark")
+#each L,1,3,4,6 R,-1,12,13,15
+body__mudguard$1 = load("body#$3,$4") | bevel(top_rim, 0.012)
+body__step$1 = [slab(0.13, 0.11, 0.04, $2 * 0.35, i * 0.38 - 0.0, 0.375, 0.012) for i in [-1, 0, 1]] | mat("foe2")
+body__glass$1 = load("body#$5")
+body__muf$1 = cyl(0.0464, 0.28, segs=8, axis=y, at=($2 * 0.345, 0.49, 0.47)) | bevel(outer_rim, 0.012) | mat("heat")
+body__tail$1 = pipe(0.0344, 0.0216, 0.072, segs=8) | rot(90, 0, 0) | move($2 * 0.345, 0.658, 0.47) | mat("gun")
+body__guard$1 = [slab(0.12, 0.028, 0.092, $2 * 0.345, 0.49 + q * 0.0812, 0.473, 0.024) for q in [-1, 1]] | mat("foe2")
+body__lampbox$1 = slab(0.1403, 0.1105, 0.1062, $2 * 0.23, -0.689, 0.4242, 0.0238) | cut(box(0.1003, 0.068, 0.0697, at=($2 * 0.23, -0.7485, 0.42))) | mat("foeDark")
+body__lamp$1 = box(0.0952, 0.0323, 0.0595, at=($2 * 0.23, -0.74, 0.4174)) | mat("lampWarm")
+#end
+# roof: troop doors on a dark frame, driver's hatch with vision blocks, turret well
+body__doorframe = box(0.44, 0.42, 0.03, at=(0, 0.475, 0.57)) | mat("foeDark")
+body__doors = [slab(0.195, 0.38, 0.045, q * 0.115, 0.475, 0.59, 0.025) for q in [-1, 1]] | mat("foe")
+body__cupola = cyl(0.084, 0.05, segs=8, at=(-0.12, -0.32, 0.578)) | bevel(top_rim, 0.015) | mat("foeDark")
+body__lid = cyl(0.0536, 0.05, segs=8, at=(-0.12, -0.315, 0.62)) | bevel(top_rim, 0.02) | mat("foe2")
+body__hinge = box(0.064, 0.04, 0.05, at=(-0.12, -0.252, 0.615)) | mat("foeDark")
+body__scopes = [box(0.045, 0.03, 0.045) | move(0, -0.0688, 0) | rot(0, 0, i * 45) | move(-0.12, -0.32, 0.605) for i in [-1, 0, 1]] | mat("foeGlass")
+body__well = load("body#25-29")
+
+# --- ramp: door plate with a raised panel and hinges
+ramp__door = slab(0.36, 0.2, 0.05, 0, 0, 0, 0.015) | rot(-90, 0, 0) | move(0, 0.82, 0.42) | mat("foe2")
+ramp__panel = [box(0.13, 0.03, 0.14, at=(-0.1, 0.84, 0.42)), box(0.03, 0.03, 0.14, at=(0.16, 0.84, 0.42))] | mat("foe")
+ramp__mark = box(0.13, 0.034, 0.14, at=(0.065, 0.84, 0.42)) | mat("foeMark")
+ramp__hinge = [box(0.06, 0.05, 0.05, at=(q * 0.12, 0.82, 0.315)) for q in [-1, 1]] | mat("foeDark")
+
+# --- turret
+turret__ring = load("turret#1")
+turret__core = load("turret#0") | move(0, 0.095, -0.66) | scale(0.9, 0.95, 0.9) | move(0, -0.095, 0.66) | mat("foeDark")
+turret__skin = load("turret#0") | cut(seam(-0.025))
+turret__cheek = [extrude2d([(0.085, -0.265), (0.115, -0.285), (0.19, -0.18), (0.19, -0.05), (0.155, -0.05), (0.155, -0.17)], 0.6, 0.7) | bevel(top_rim, 0.015), extrude2d([(-0.085, -0.265), (-0.155, -0.17), (-0.155, -0.05), (-0.19, -0.05), (-0.19, -0.18), (-0.115, -0.285)], 0.6, 0.7) | bevel(top_rim, 0.015)] | mat("foe")
+turret__band = slab(0.2, 0.06, 0.03, 0, 0.03, 0.732, 0.01) | mat("foeMark")
+turret__bustle = slab(0.2, 0.07, 0.07, 0, 0.1, 0.655, 0.018) | mat("foe2")
+turret__lid = cyl(0.05, 0.045, segs=8, at=(0.075, -0.06, 0.74)) | bevel(top_rim, 0.015) | mat("foe2")
+turret__sight = [slab(0.152, 0.1275, 0.0935, -0.06, -0.0527, 0.754, 0.0213), box(0.026, 0.0765, 0.0638, at=(-0.123, -0.125, 0.7498)), box(0.026, 0.0765, 0.0638, at=(0.003, -0.125, 0.7498)), box(0.152, 0.0765, 0.03, at=(-0.06, -0.125, 0.7286))] | mat("foeDark")
+turret__eye = box(0.1, 0.04, 0.0425, at=(-0.06, -0.125, 0.76)) | mat("foeEye")
+
+# --- autocannon
+barrel__mantlet = side([(-0.19, 0.61), (-0.3, 0.61), (-0.335, 0.635), (-0.335, 0.685), (-0.3, 0.71), (-0.19, 0.715)], -0.018, 0.098) | bevel(sharp, 0.012) | mat("foe2")
+barrel__tube = fwd([(0, 0), (0.05, 0), (0.05, 0.1), (0.034, 0.12), (0.03, 0.34), (0.05, 0.345), (0.05, 0.44), (0.026, 0.44), (0.02, 0.4), (0, 0.4)], 0.04, -0.325, 0.66) | mat("gun")
+barrel__clamp = cyl(0.043, 0.03, segs=8, axis=y, at=(0.04, -0.53, 0.66)) | mat("foe2")
+
+# --- wheels: shouldered tyres with a dished rim
+#each 1,-0.56 2,-0.2 3,0.2 4,0.56
+axle$1__beam = load("axle$1#0")
+axle$1__tyre = [wheel(0.165, 0.15, 0.3, $2), wheel(0.165, 0.15, 0.3, $2 * -1) | rot(0, 0, 180)] | mat("rubber")
+axle$1__rim = [rim(0.165, 0.438, $2), rim(0.165, 0.438, $2 * -1) | rot(0, 0, 180)] | mat("foe2")
+axle$1__spokes = load("axle$1#3,4,7,8")
+#end

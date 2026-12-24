@@ -1,0 +1,59 @@
+# SAM: four rounds on a tilting ramp behind a revetment.
+# faction vocabulary, the same in all fixed defences (see flak.sculta): bx / lid = block bevelled all round / on its top edge, side / plate = plain / bevelled plate from its outline in (y, z) between x0 and x1
+def bx(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(all, b)
+def lid(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(top_rim, b)
+def side(p, x0, x1) = extrude2d(p, x0, x1) | rot(90, 0, 90)
+def plate(p, x0, x1, b=0.02) = extrude2d(p, x0, x1) | bevel(top_rim, b) | rot(90, 0, 90)
+def ringblock(r0, r1, ri, z0, z1, n) = revolve([(r0, z0), (r1, z1), (ri, z1), (ri, z0), (r0, z0)], segs=n) | rot(0, 0, 180 / n)
+def slots(n, w, r=1.5) = [box(r, w, 1, at=(r / 2 + 0.3, 0, 0.3)) | rot(0, 0, (i + 0.5) * 360 / n) for i in range(n)]
+def bag0(a, r, z, j) = box(0.335, 0.2, 0.125) | bevel(top_rim, 0.045) | rot(0, 0, j) | move(0, -r, z) | rot(0, 0, a)
+
+# ---- pit: eight precast walls with a coping, open at the back
+_door = box(0.72, 0.6, 1, at=(0, 0.95, 0.5))
+body__floor = cyl(0.93, 0.06, segs=8, at=(0, 0, 0.03)) | rot(0, 0, 22.5) | mat("concreteDark")
+body__wallcore = ringblock(0.955, 0.9, 0.77, 0.01, 0.26, 8) | cut(_door) | mat("concreteDark")
+body__wall = ringblock(1.0, 0.95, 0.75, 0, 0.17, 8) | cut(slots(8, 0.04)) | cut(_door) | mat("concrete2")
+body__coping = ringblock(0.965, 0.93, 0.735, 0.2, 0.285, 8) | cut(slots(8, 0.04)) | cut(_door) | mat("concrete")
+body__mark = box(0.44, 0.04, 0.095, at=(0, -0.912, 0.09)) | mat("foeMark")
+body__post = box(0.1, 0.24, 0.4, at=(0.4, 0.8, 0.2)) | mirror(x) | mat("concrete")
+body__bagsa = [bag0((i + 0.5) * 30, 0.82, 0.345, rand(i, 3) * 8 - 4) for i in [0, 2, 3, 8, 9, 11]] | mat("canvas")
+body__bagsb = [bag0((i + 0.5) * 30, 0.82, 0.345, rand(i, 3) * 8 - 4) for i in [1, 4, 7, 10]] | mat("scrub")
+
+# ---- mounting: bolted base ring, ribbed pedestal, control box with its sensor and cable
+body__base = cyl(0.52, 0.09, segs=12, at=(0, 0, 0.09)) | bevel(top_rim, 0.03) | mat("darksteel")
+body__ped = cone(0.36, 0.3, 0.26, segs=8, at=(0, 0, 0.24)) | mat("foe2")
+body__ribs = [side([(0.28, 0.12), (0.48, 0.12), (0.48, 0.17), (0.35, 0.33), (0.28, 0.33)], -0.03, 0.03) | rot(0, 0, i * 60 + 30) for i in range(6)] | mat("foe2")
+body__seat = cyl(0.4, 0.04, segs=12, at=(0, 0, 0.35)) | mat("darksteel")
+body__box = bx(0.31, 0.23, 0.2, 0, 0, 0, 0.025) | rot(0, 0, -45.8) | move(0.5, 0.46, 0.15) | mat("foe2")
+body__boxlid = lid(0.34, 0.26, 0.05, 0, 0, 0, 0.015) | rot(0, 0, -45.8) | move(0.5, 0.46, 0.285) | mat("foe")
+body__eyebox = box(0.2, 0.05, 0.1, at=(0, -0.115, 0.02)) | rot(0, 0, -45.8) | move(0.5, 0.46, 0.17) | mat("foeDark")
+body__eye = box(0.13, 0.05, 0.05, at=(0, -0.13, 0.025)) | rot(0, 0, 45.8) | move(0.5, 0.46, 0.17) | mat("foeEye")
+body__cable = load("body#12")
+
+# ---- turret: bearing, table, split cheek plates over a dark frame
+turret__race = cyl(0.375, 0.05, segs=12, at=(0, 0, 0.395)) | mat("foeDark")
+turret__ring = cyl(0.34, 0.05, segs=12, at=(0, 0, 0.445)) | bevel(top_rim, 0.02) | mat("foe2")
+turret__table = bx(0.6, 0.66, 0.11, 0, 0.06, 0.53, 0.03) | mat("foe2")
+turret__frame = side([(-0.2, 0.55), (0.31, 0.55), (0.24, 0.93), (0.04, 0.93)], 0.31, 0.37) | mirror(x) | mat("foeDark")
+turret__cheek = [plate([(-0.24, 0.53), (0.34, 0.53), (0.312, 0.68), (-0.149, 0.68)], 0.3, 0.39) | mirror(x), plate([(-0.126, 0.717), (0.305, 0.717), (0.26, 0.94), (0.02, 0.94)], 0.3, 0.39) | mirror(x)] | mat("foe")
+turret__mark = box(0.03, 0.2, 0.08, at=(0.392, 0.1, 0.61)) | mirror(x) | mat("foeMark")
+turret__hub = cyl(0.09, 0.05, segs=8, axis=x, at=(0.405, 0.14, 0.86)) | mirror(x) | mat("steel")
+
+# ---- ramp: side beams and cross bars over a dark deck, blast plates behind
+barrel__axle = load("barrel#0")
+barrel__deck = box(1.02, 0.86, 0.05, at=(0, -0.02, 0.865)) | mat("foeDark")
+barrel__beam = lid(0.1, 0.96, 0.14, 0.53, -0.02, 0.9, 0.025) | mirror(x) | mat("foe")
+barrel__bars = [box(0.98, 0.07, 0.07, at=(0, -0.24 + i * 0.17, 0.905)) for i in range(3)] | mat("foe")
+barrel__front = bx(1.16, 0.1, 0.13, 0, -0.43, 0.905, 0.025) | mat("foeMark")
+barrel__back = bx(1.16, 0.1, 0.2, 0, 0.35, 0.93, 0.03) | mat("foe2")
+barrel__blast = side([(0.4, 0.84), (0.5, 0.84), (0.55, 1.02), (0.51, 1.02), (0.45, 0.9), (0.4, 0.9)], -0.54, 0.54) | mat("foeDark")
+#each A,-0.42 B,-0.14 C,0.14 D,0.42
+barrel__rail$1 = box(0.06, 0.88, 0.09, at=($2, -0.06, 0.985)) | mat("gun")
+barrel__shoe$1 = box(0.13, 0.07, 0.07, at=($2, -0.36, 1.0)) | mat("steel")
+barrel__round$1 = cyl(0.09, 0.83, segs=10, axis=y, at=($2, -0.09, 1.09)) | mat("stripe")
+barrel__collar$1 = cyl(0.082, 0.04, segs=10, axis=y, at=($2, -0.515, 1.09)) | mat("foeDark")
+barrel__nose$1 = revolve([(0, 0), (0.092, 0), (0.07, 0.12), (0.012, 0.25), (0, 0.25)], segs=10) | rot(90, 0, 0) | move($2, -0.53, 1.09) | mat("foeMark")
+barrel__band$1 = cyl(0.098, 0.05, segs=10, axis=y, at=($2, -0.02, 1.09)) | mat("foeMark")
+barrel__nozzle$1 = cone(0.05, 0.075, 0.07, segs=6, axis=y, at=($2, 0.355, 1.09)) | mat("foeDark")
+barrel__fin$1 = [side([(0.1, 0), (0.27, 0), (0.33, 0.145), (0.24, 0.145)], -0.013, 0.013) | rot(0, a, 0) | move($2, 0, 1.09) for a in [45, 135, 225, 315]] | mat("foe2")
+#end

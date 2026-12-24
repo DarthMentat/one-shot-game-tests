@@ -3,3 +3,4 @@ shots/
 *.tmp.html
 asset-dump/
 .mcp.json
+.cache/

@@ -1,0 +1,45 @@
+# PARKED DART FIGHTER. Lofts of the base model, cut into armour panels over a dark inner structure; covers, pins and chocks show that it is parked.
+def seam(y, w=0.022) = box(3, w, 3, at=(0, y, 0))
+
+# fuselage: nose cone, cockpit section, centre section, engine section
+body__skin = load("body#0") | cut([seam(-0.56), seam(0.05), seam(0.63)])
+body__core = [box(0.12, 0.1, 0.1, at=(0, -0.56, 0.34)), box(0.2, 0.1, 0.17, at=(0, 0.05, 0.345)), box(0.19, 0.1, 0.17, at=(0, 0.63, 0.345))] | mat("foeDark")
+body__probe = cyl(0.012, 0.2, segs=3, axis=y, at=(0, -1.12, 0.3)) | mat("steel")
+# canopy: clear shell in a frame, sill round it, dark anti-glare panel ahead
+body__canopy = load("body#15")
+body__frame = extrude2d([(-0.084, 0), (0.084, 0), (0.056, 0.105), (-0.056, 0.105)], -0.013, 0.013) | rot(90, 0, 0) | move(0, -0.2, 0.452) | mat("foe2")
+body__sill = [box(0.026, 0.42, 0.04, at=(0.083, -0.2, 0.45)), box(0.026, 0.42, 0.04, at=(-0.083, -0.2, 0.45))] | mat("foe2")
+body__glare = box(0.1, 0.2, 0.02, at=(0, -0.5, 0.415)) | rot(6, 0, 0) | move(0, 0.045, 0.047) | mat("foeDark")
+# spine: raised cover with a cooling grille, oxide band across it
+body__spine = [box(0.28, 0.09, 0.06, at=(0, 0.115, 0.485)), box(0.28, 0.2, 0.06, at=(0, 0.47, 0.485)), box(0.06, 0.24, 0.06, at=(0.11, 0.27, 0.485)), box(0.06, 0.24, 0.06, at=(-0.11, 0.27, 0.485)), box(0.17, 0.03, 0.05, at=[(0, 0.2 + i * 0.056, 0.485) for i in range(3)])] | mat("foe2")
+body__band = box(0.285, 0.1, 0.03, at=(0, 0.49, 0.509)) | mat("foeMark")
+body__fairing = box(0.09, 0.3, 0.09, at=(0, 0.72, 0.475)) | bevel(top_rim, 0.03) | mat("foe2")
+body__beacon = box(0.045, 0.1, 0.05, at=(0, 0.8, 0.535)) | mat("foeMark")
+# nozzle: collar, open petals, burnt throat
+body__collar = cyl(0.122, 0.05, segs=8, axis=y, at=(0, 0.905, 0.34)) | mat("foe2")
+body__nozzle = pipe(0.115, 0.085, 0.15, segs=8) | rot(90, 0, 0) | move(0, 0.99, 0.34) | mat("gun")
+body__throat = box(0.13, 0.02, 0.13, at=(0, 0.955, 0.34)) | mat("heat")
+body__nosegear = load("body#19,20")
+body__nosedoor = box(0.02, 0.16, 0.1, at=(0.055, -0.66, 0.24)) | mat("foe2")
+
+#each L,1,1,2,4,5,6,21 R,-1,8,9,11,12,13,23
+# wing in three plates: root, outer panel, aileron
+body__wing$1 = load("body#$3") | cut(box(0.02, 2, 0.4, at=($2 * 0.44, 0.5, 0.33)))
+body__elev$1 = box(0.15, 0.2, 0.024, at=($2 * 0.6, 0.72, 0.348)) | mat("foeMark")
+body__hinge$1 = box(0.34, 0.018, 0.02, at=($2 * 0.63, 0.605, 0.342)) | mat("foeDark")
+# round at the wing tip, still with its seeker cover
+body__tip$1 = cyl(0.032, 0.42, segs=6, axis=y, at=($2 * 0.85, 0.74, 0.35)) | mat("foe")
+body__cover$1 = cyl(0.042, 0.1, segs=6, axis=y, at=($2 * 0.85, 0.53, 0.35)) | mat("red")
+# stores under the wing
+body__pylon$1 = box(0.03, 0.24, 0.07, at=($2 * 0.54, 0.42, 0.265)) | mat("foe2")
+body__store$1 = cyl(0.045, 0.5, segs=6, axis=y, at=($2 * 0.54, 0.33, 0.205)) | mat("canvas")
+# intake: frame, deep mouth, red blank inside it
+body__nac$1 = load("body#$4") | cut(box(0.082, 0.08, 0.115, at=($2 * 0.25, -0.31, 0.33)) | mat("foeDark"))
+body__blank$1 = box(0.078, 0.03, 0.11, at=($2 * 0.25, -0.285, 0.33)) | mat("red")
+# fin on a root fairing, with a rudder gap
+body__fin$1 = load("body#$5")
+body__root$1 = box(0.05, 0.4, 0.07, at=($2 * 0.148, 0.62, 0.42)) | bevel(top_rim, 0.018) | mat("foe2")
+body__leg$1 = load("body#$6,$7")
+body__door$1 = box(0.02, 0.2, 0.13, at=($2 * 0.265, 0.3, 0.22)) | mat("foe2")
+body__chock$1 = box(0.13, 0.07, 0.07, at=($2 * 0.34, 0.165, 0.035)) | mat("hazard")
+#end

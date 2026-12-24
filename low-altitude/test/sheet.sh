@@ -1,0 +1,3 @@
+#!/bin/bash
+# test/sheet.sh <prefix> [cols] [rows] [width] : contact sheet <prefix>_sheet.jpg of <prefix>_0.png ...
+ffmpeg -y -loglevel error -i "$1_%d.png" -vf "scale=${4:-1000}:-1,tile=${2:-2}x${3:-4}" -frames:v 1 -q:v 3 "$1_sheet.jpg"

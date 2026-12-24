@@ -1,0 +1,76 @@
+# ASSAULT HOVERCRAFT. Segmented rubber skirt, plated deck with tread panels, framed cabin, two ducted fans with guards, a missile rack on rams.
+def plan(y0, y1, w, fx, fy, b) = [(w / 2, y0 + fy), (w / 2, y1 - b), (w / 2 - b, y1), (b - w / 2, y1), (-w / 2, y1 - b), (-w / 2, y0 + fy), (fx - w / 2, y0), (w / 2 - fx, y0)]
+def ring(g) = plan(-1.45 + g, 1.42 - g, 1.6 - g * 2, 0.5, 0.575, 0.2)
+
+# --- skirt: rubber fingers over a darker bag
+_skirt = loft([(-0.12, ring(0.12)), (0.02, ring(0.02)), (0.15, ring(0)), (0.29, ring(0.1))])
+body__skirt = _skirt | cut([box(3, 0.03, 0.36, at=[(0, -0.72 + i * 0.3, 0.02) for i in range(7)]), box(0.03, 0.9, 0.36, at=[(-0.36 + i * 0.24, -1.4, 0.02) for i in range(4)])]) | mat("tread")
+body__bag = _skirt | scale(0.955, 0.97, 0.99) | mat("rubber")
+body__diag = [box(0.04, 0.1, 0.2, at=(0.55, -1.13, 0.12), rot=(0, 0, 41)), box(0.04, 0.1, 0.2, at=(-0.55, -1.13, 0.12), rot=(0, 0, -41))] | mat("rubber")
+
+# --- deck: rim, red band, armour plates with gaps and sunken tread panels
+body__rim = loft([(0.27, ring(0.1)), (0.355, ring(0.07))]) | mat("foe2")
+body__band = loft([(0.35, ring(0.07)), (0.375, ring(0.07)), (0.44, ring(0.13))]) | cut(loft([(0.36, ring(0.16)), (0.5, ring(0.16))])) | mat("foeMark")
+body__deck = loft([(0.39, ring(0.142)), (0.455, ring(0.142))]) | cut([box(3, 0.02, 0.1, at=[(0, -1.06, 0.46), (0, 0.0, 0.46), (0, 0.62, 0.46)]), box(0.24, 0.5, 0.05, at=[(0.56, 0.31, 0.46), (-0.56, 0.31, 0.46)]), box(0.62, 0.16, 0.05, at=(0, -1.17, 0.46))]) | mat("foe")
+body__deckin = loft([(0.38, ring(0.17)), (0.425, ring(0.17))]) | mat("foeDark")
+body__tread = [box(0.2, 0.03, 0.03, at=[(0.56, 0.13 + i * 0.09, 0.425) for i in range(5)]), box(0.2, 0.03, 0.03, at=[(-0.56, 0.13 + i * 0.09, 0.425) for i in range(5)])] | mat("steel")
+body__hazard = box(0.09, 0.12, 0.03, at=[(-0.24 + i * 0.12, -1.17, 0.43) for i in range(5)]) | mat("hazard")
+body__cleat = box(0.05, 0.14, 0.05, at=[(0.62, -0.95, 0.46), (-0.62, -0.95, 0.46), (0.68, 1.12, 0.47), (-0.68, 1.12, 0.47)]) | mat("gun")
+
+# --- cabin
+_low = loft([(0.42, plan(-1.02, -0.12, 0.8, 0.2, 0.3, 0.1)), (0.625, plan(-0.98, -0.13, 0.78, 0.2, 0.3, 0.1))])
+_up = loft([(0.62, plan(-0.98, -0.13, 0.78, 0.2, 0.3, 0.1)), (0.85, plan(-0.72, -0.16, 0.62, 0.16, 0.22, 0.08))])
+body__low = _low | cut([box(3, 0.02, 0.2, at=(0, -0.4, 0.5)), box(0.02, 0.6, 0.12, at=(0, -1.0, 0.5)), box(3, 3, 0.02, at=(0, 0, 0.575))]) | mat("foe")
+body__lowin = _low | scale(0.96, 0.96, 1) | mat("foeDark")
+body__frame = _up | cut([box(0.16, 0.5, 0.13, at=[(0.095, -0.95, 0.735), (-0.095, -0.95, 0.735)]), box(3, 0.17, 0.12, at=[(0, -0.47, 0.735), (0, -0.27, 0.735)]), box(0.5, 0.15, 0.13, at=(0.34, -0.74, 0.735), rot=(0, 0, 55)), box(0.5, 0.15, 0.13, at=(-0.34, -0.74, 0.735), rot=(0, 0, -55))]) | mat("foe")
+body__glass = _up | scale(0.95, 0.965, 1) | mat("foeGlass")
+body__lit = _up | scale(0.962, 0.974, 1) | intersect([box(0.12, 0.7, 0.08, at=(0.095, -0.95, 0.735)), box(1, 0.13, 0.08, at=(0.5, -0.27, 0.735)), box(1, 0.13, 0.08, at=(-0.5, -0.47, 0.735))]) | mat("window")
+body__roof = extrude2d(plan(-0.79, -0.13, 0.69, 0.18, 0.24, 0.09), 0.84, 0.905) | bevel(top_rim, 0.024) | cut(box(0.15, 0.46, 0.04, at=(0, -0.42, 0.905))) | mat("foe2")
+body__roofmark = box(0.13, 0.44, 0.03, at=(0, -0.42, 0.885)) | mat("foeMark")
+body__roofhat = box(0.14, 0.18, 0.05, at=(-0.2, -0.52, 0.915)) | bevel(top_rim, 0.015) | mat("foeDark")
+body__wall = [box(0.18, 0.03, 0.34, at=(0.1, -0.115, 0.61)), box(0.2, 0.05, 0.12, at=(-0.18, -0.11, 0.7))] | mat("foeDark")
+body__search = load("body#15-16")
+body__searcheye = box(0.088, 0.05, 0.055, at=(0.2, -0.426, 1.045)) | mat("foeEye")
+body__nose = [box(0.2, 0.1, 0.12, at=(0, -1.04, 0.5)), box(0.14, 0.03, 0.05, at=(0, -1.09, 0.53))] | mat("foeDark")
+body__nav = load("body#38-41")
+
+#each L,1 R,-1
+# deck locker with two lids, engine module with a sunken grille, stack
+body__lock$1 = box(0.24, 0.7, 0.18, at=($2 * 0.58, -0.2, 0.52)) | bevel(vertical, 0.03) | bevel(top_rim, 0.025) | cut([box(0.3, 0.02, 0.08, at=($2 * 0.58, -0.2, 0.6))]) | mat("foe2")
+body__lid$1 = box(0.13, 0.15, 0.03, at=($2 * 0.58, -0.39, 0.615)) | mat("foeDark")
+body__eng$1 = box(0.42, 0.34, 0.24, at=($2 * 0.38, 0.76, 0.55)) | bevel(vertical, 0.05) | bevel(top_rim, 0.04) | cut(box(0.22, 0.2, 0.1, at=($2 * 0.41, 0.76, 0.67))) | mat("foe2")
+body__engin$1 = box(0.3, 0.26, 0.08, at=($2 * 0.4, 0.76, 0.6)) | mat("foeDark")
+body__fins$1 = box(0.03, 0.2, 0.03, at=[($2 * (0.33 + i * 0.053), 0.76, 0.645) for i in range(4)]) | mat("steel")
+body__stack$1 = pipe(0.05, 0.03, 0.3, segs=8, at=($2 * 0.2, 0.72, 0.74)) | mat("gun")
+body__stackring$1 = cyl(0.062, 0.035, segs=8, at=($2 * 0.2, 0.72, 0.68)) | mat("copper")
+# ducted fan: rolled lip, dark throat, hub on struts, guard, rudders
+body__duct$1 = pipe(0.37, 0.315, 0.24, segs=14) | rot(90, 0, 0) | move($2 * 0.38, 1.13, 0.74) | mat("foe")
+body__lip$1 = pipe(0.39, 0.33, 0.06, segs=14) | rot(90, 0, 0) | move($2 * 0.38, 1.0, 0.74) | mat("foe2")
+body__throat$1 = pipe(0.325, 0.305, 0.2, segs=14) | rot(90, 0, 0) | move($2 * 0.38, 1.13, 0.74) | mat("foeDark")
+body__rib$1 = box(0.12, 0.26, 0.05, at=($2 * 0.38, 1.12, 1.115)) | mat("foeMark")
+body__strut$1 = [box(0.63, 0.04, 0.035, at=($2 * 0.38, 1.215, 0.74)), box(0.035, 0.04, 0.63, at=($2 * 0.38, 1.215, 0.74))] | mat("foeDark")
+body__guard$1 = [box(0.68, 0.025, 0.03, at=[($2 * 0.38, 0.975, 0.87), ($2 * 0.38, 0.975, 0.61)]), box(0.03, 0.025, 0.68, at=[($2 * 0.38 - 0.13, 0.975, 0.74), ($2 * 0.38 + 0.13, 0.975, 0.74)])] | mat("gun")
+body__pyl$1 = [box(0.16, 0.2, 0.24, at=($2 * 0.38, 1.13, 0.46)), box(0.06, 0.2, 0.3, at=($2 * 0.68, 1.13, 0.53), rot=(0, $2 * -12, 0))] | mat("foe2")
+body__rud$1 = extrude2d([(-0.022, 0), (0.022, 0), (0.01, 0.18), (-0.01, 0.18)], -0.25, 0.25) | move($2 * 0.38 - 0.16, 1.27, 0.74) | array(3, (0.16, 0, 0)) | mat("foe2")
+body__bar$1 = box(0.46, 0.06, 0.045, at=[($2 * 0.38, 1.3, 1.0), ($2 * 0.38, 1.3, 0.48)]) | mat("foeDark")
+fan$1__hub = cone(0.085, 0.03, 0.18, segs=8) | rot(90, 0, 0) | move($2 * 0.38, 1.1, 0.74) | mat("foeMark")
+fan$1__blade = box(0.13, 0.03, 0.225, at=(0, 0, 0.165), rot=(0, 0, 35)) | radial(5, axis=y) | move($2 * 0.38, 1.1, 0.74) | mat("steel")
+#end
+
+# --- missile rack: turntable, cradle with rams, two boxes of two tubes
+rack__base = [cyl(0.25, 0.09, segs=12, at=(0, 0.33, 0.49))] | mat("foe2")
+rack__ped = box(0.4, 0.4, 0.12, at=(0, 0.34, 0.55)) | bevel(sharp, 0.03) | mat("foeDark")
+rack__ram = tube([(0, 0.1, 0.52), (0, 0.02, 0.72)], r=0.03) | mat("steel")
+def up(m) = m | rot(-16.04, 0, 0) | move(0, 0.3, 0.66)
+#each L,1 R,-1
+rack__box$1 = up(box(0.33, 0.7, 0.25, at=($2 * 0.2, -0.01, 0.06)) | bevel(outer_rim, 0.035) | cut([box(0.12, 0.3, 0.17, at=[($2 * 0.2 - 0.075, -0.33, 0.06), ($2 * 0.2 + 0.075, -0.33, 0.06)]), box(0.5, 0.022, 0.3, at=[($2 * 0.2, 0.12, 0.2)]), box(0.022, 0.4, 0.1, at=($2 * 0.2, 0.0, 0.2))])) | mat("foe")
+rack__in$1 = up(box(0.29, 0.5, 0.21, at=($2 * 0.2, 0.05, 0.06))) | mat("foeDark")
+rack__band$1 = up(box(0.355, 0.09, 0.275, at=($2 * 0.2, -0.2, 0.06))) | mat("foeMark")
+rack__lid$1 = up(box(0.31, 0.05, 0.05, at=($2 * 0.2, -0.35, 0.2))) | mat("foe2")
+rack__msl$1 = up(cone(0.05, 0.015, 0.14, segs=8) | rot(90, 0, 0) | move($2 * 0.2 - 0.075, -0.32, 0.06) | array(2, (0.15, 0, 0))) | mat("foeEye")
+rack__msb$1 = up(cyl(0.055, 0.12, segs=8, axis=y, at=[($2 * 0.2 - 0.075, -0.22, 0.06), ($2 * 0.2 + 0.075, -0.22, 0.06)])) | mat("steel")
+rack__vent$1 = up(box(0.1, 0.04, 0.16, at=[($2 * 0.2 - 0.075, 0.35, 0.06), ($2 * 0.2 + 0.075, 0.35, 0.06)])) | mat("gun")
+#end
+mast__post = cone(0.04, 0.022, 0.18, segs=8, at=(-0.2, -0.3, 0.98)) | mat("foe2")
+mast__bar = box(0.34, 0.08, 0.06, at=(-0.2, -0.3, 1.07)) | bevel(outer_rim, 0.02) | mat("foeDark")
+mast__face = box(0.28, 0.02, 0.03, at=(-0.2, -0.345, 1.07)) | mat("steel")

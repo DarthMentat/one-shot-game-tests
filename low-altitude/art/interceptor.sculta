@@ -1,0 +1,75 @@
+# INTERCEPTOR: barbed arrowhead. Shared hostile language: dark structure under stepped plates with V-shaped gaps, raked intakes with a pale lip and splitter,
+# slab nozzles with a dark shroud, amber slit under an armoured brow, oxide-red bands.
+def w8(a, b, t, h=0) = [(a, h + 0.06 * t), (a + 0.28 * (b - a), h + 0.5 * t), (a + 0.72 * (b - a), h + 0.45 * t), (b, h + 0.05 * t), (b, h - 0.05 * t), (a + 0.72 * (b - a), h - 0.45 * t), (a + 0.28 * (b - a), h - 0.5 * t), (a, h - 0.06 * t)]
+def oct(w, h, c, z=0) = [(w / 2, z + c - h / 2), (w / 2, z + h / 2 - c), (w / 2 - c, z + h / 2), (c - w / 2, z + h / 2), (-w / 2, z + h / 2 - c), (-w / 2, z + c - h / 2), (c - w / 2, z - h / 2), (w / 2 - c, z - h / 2)]
+def bar(w, h, c, y0, y1) = loft([(-y1, oct(w, h, c)), (-y0, oct(w, h, c))], segs=8) | rot(90, 0, 0)
+def front(y) = box(2, 2, 4, at=(0, -1, 0)) | rot(-38, 0, 0) | move(0, y, 0)
+def rear(y) = box(2, 2, 4, at=(0, 1, 0)) | rot(40, 0, 0) | move(0, y, 0)
+def chev(y, w, s) = extrude2d([(-1, y + s), (0, y), (1, y + s), (1, y + s + w), (0, y + w), (-1, y + s + w)], -2, 2)
+def poly(p) = extrude2d(p, -2, 2)
+
+# ---- hull
+_hull = load("body#0")
+_fat = load("body#0") | move(0, 0, 0.01) | scale(1.13, 1, 1.13) | move(0, 0, -0.01)
+_mouth = [bar(0.1, 0.125, 0.025, -0.3, -0.1) | move(0.175, 0, 0), bar(0.1, 0.125, 0.025, -0.3, -0.1) | move(-0.175, 0, 0)] | mat("foeDark")
+body__core = _hull | scale(0.9, 0.985, 0.9) | mat("foeDark") | cut(_mouth)
+body__skin = _hull | cut(_mouth) | cut([chev(-0.27, 0.045, 0.5), chev(0.37, 0.045, 0.6)])
+body__collar = load("body#1")
+body__tail = _fat | intersect(poly([(-0.2, 0.55), (0, 0.44), (0.2, 0.55), (0.2, 0.74), (0, 0.66), (-0.2, 0.74)])) | bevel(sharp, 0.008) | mat("foe2")
+# sensor: slit under an armoured brow
+body__eyebox = box(0.16, 0.1, 0.085, at=(0, 0, 0)) | bevel(top_rim, 0.02) | mat("foeDark") | cut(box(0.12, 0.05, 0.048, at=(0, -0.04, 0.004))) | rot(-20, 0, 0) | move(0, -0.75, 0.062) | mat("foeDark")
+body__eye = box(0.115, 0.05, 0.044) | move(0, -0.018, 0.004) | rot(-20, 0, 0) | move(0, -0.75, 0.062) | mat("foeEye")
+body__brow = extrude2d([(-0.085, -0.05), (0.085, -0.05), (0.06, 0.07), (-0.06, 0.07)], 0, 0.028) | bevel(top_rim, 0.01) | rot(-14, 0, 0) | move(0, -0.735, 0.1) | mat("foe2")
+# canopy in a heavy frame
+_cfat = load("body#4") | move(0, 0.46, -0.1) | scale(1.16, 1.0, 1.16) | move(0, -0.46, 0.1)
+body__glass = load("body#4")
+body__frame = _cfat | intersect([box(1, 0.035, 1, at=(0, -0.41, 0)), box(1, 0.04, 1, at=(0, -0.285, 0))]) | mat("foe2")
+# spine: two stepped blocks and the louvre deck in front of the fin
+body__hump = loft([(0.08, oct(0.135, 0.1, 0.03, 0.155)), (0.27, oct(0.14, 0.1, 0.035, 0.15))], segs=8) | rot(90, 0, 0) | mat("foe2")
+body__spine = loft([(-0.3, oct(0.07, 0.05, 0.02, 0.15)), (0.05, oct(0.12, 0.09, 0.03, 0.15))], segs=8) | rot(90, 0, 0) | mat("foe2")
+body__deck = load("body#6")
+body__louvre = box(0.13, 0.05, 0.03) | rot(25, 0, 0) | move(0, 0.4, 0.157) | array(2, step=(0, 0.105, -0.004)) | mat("foe2")
+
+_nac = loft([(-0.42, oct(0.1, 0.12, 0.035)), (-0.2, oct(0.14, 0.17, 0.04)), (0.5, oct(0.14, 0.17, 0.04))], segs=8) | rot(90, 0, 0)
+_nfat = bar(0.17, 0.2, 0.05, -0.5, 0.3)
+_hole = bar(0.1, 0.125, 0.025, -0.6, -0.1) | mat("foeDark")
+#each L,1 R,-1
+body__nac$1 = _nac | mat("foe2") | cut(front(-0.24)) | cut(_hole) | cut(chev(-0.03, 0.03, 0)) | move($2 * 0.175, 0, 0)
+body__nacdark$1 = bar(0.115, 0.145, 0.03, -0.08, 0.3) | move($2 * 0.175, 0, 0) | mat("foeDark")
+body__lip$1 = _nfat | mat("foe") | cut(front(-0.262)) | intersect(front(-0.2)) | cut(_hole) | move($2 * 0.175, 0, 0)
+body__vane$1 = box(0.02, 0.3, 0.14, at=(0, -0.2, 0)) | cut(front(-0.235)) | move($2 * 0.175, 0, 0) | mat("darksteel")
+body__nplate$1 = bar(0.1, 0.03, 0.01, 0.05, 0.28) | move($2 * 0.175, 0, 0.09) | mat("foe")
+# gun: housing, cooled barrel, muzzle brake
+body__gunbox$1 = load("body#14") | move(($2 - 1) * 0.27, 0, 0)
+body__barrel$1 = [cyl(0.02, 0.34, segs=6, axis=y, at=($2 * 0.27, -0.32, -0.04)), cyl(0.034, 0.07, segs=6, axis=y, at=($2 * 0.27, -0.465, -0.04)), cyl(0.032, 0.09, segs=6, axis=y, at=($2 * 0.27, -0.2, -0.04))] | mat("gun")
+#end
+
+# ---- wing: dark box, plates with gaps, raised root armour, separate elevon, red band and stripe
+_wing = loft([(0.12, w8(-0.36, 0.64, 0.075)), (0.46, w8(0.18, 0.7, 0.055)), (0.85, w8(0.74, 1.07, 0.03, 0.01))], segs=8) | rot(90, 0, 90)
+_wfat = loft([(0.12, w8(-0.36, 0.64, 0.125)), (0.46, w8(0.18, 0.7, 0.105)), (0.85, w8(0.74, 1.07, 0.075, 0.01))], segs=8) | rot(90, 0, 90)
+_wcore = loft([(0.12, w8(-0.33, 0.6, 0.05)), (0.46, w8(0.2, 0.67, 0.034)), (0.84, w8(0.75, 1.04, 0.018, 0.01))], segs=8) | rot(90, 0, 90) | mat("foeDark") | intersect(poly([(0.21, -1), (1, -1), (1, 2), (0, 2), (0, 0.3), (0.21, 0.3)]))
+_inner = _wing | intersect(poly([(0.21, -1), (0.535, -1), (0.535, 0.59), (0.46, 0.525), (0, 0.46), (0, 0.3), (0.21, 0.3)])) | mat("foe")
+_elevon = _wing | intersect(poly([(0.23, 0.535), (0.46, 0.57), (0.535, 0.635), (0.535, 2), (0.23, 2)])) | mat("foe2")
+_band = _wfat | intersect(poly([(0.575, -1), (0.715, -1), (0.715, 2), (0.575, 2)])) | mat("foeMark")
+_tip = _wing | intersect(poly([(0.71, -1), (1, -1), (1, 2), (0.71, 2)])) | mat("foe")
+_plate = _wfat | intersect(poly([(0.2, -0.08), (0.5, 0.34), (0.5, 0.52), (0.45, 0.48), (0.2, 0.43)])) | bevel(sharp, 0.008) | mat("foe")
+#each L,1 R,-1
+wing$1__core = _wcore | scale($2, 1, 1)
+wing$1__inner = _inner | scale($2, 1, 1)
+wing$1__elevon = _elevon | scale($2, 1, 1)
+wing$1__band = _band | scale($2, 1, 1)
+wing$1__tip = _tip | scale($2, 1, 1)
+wing$1__plate = _plate | scale($2, 1, 1)
+wing$1__spike = load("wing$1#1")
+#end
+
+fin__skin = load("fin#0") | cut(box(1, 0.02, 0.5, at=(0, 0.72, 0)) | rot(0, 0, 0) | mat("foeDark"))
+fin__tip = load("fin#1")
+fin__root = extrude2d([(-0.02, 0.4), (0.02, 0.4), (0.04, 0.55), (0.04, 0.84), (-0.04, 0.84), (-0.04, 0.55)], 0.06, 0.155) | bevel(top_rim, 0.015) | mat("foe2")
+
+# ---- nozzle: collar, slotted shroud, fire
+_shell = loft([(-0.99, oct(0.185, 0.16, 0.04)), (-0.79, oct(0.22, 0.19, 0.042)), (-0.66, oct(0.185, 0.16, 0.036))], segs=8) | rot(90, 0, 0)
+_bore = bar(0.155, 0.13, 0.03, 0.83, 1.2)
+nozzle__shell = _shell | mat("foeDark") | cut(rear(0.9)) | cut(_bore | mat("heat")) | cut([box(0.018, 0.13, 0.3, at=(0.045, 0.92, 0)), box(0.018, 0.13, 0.3, at=(-0.045, 0.92, 0))])
+nozzle__collar = bar(0.24, 0.21, 0.048, 0.7, 0.76) | mat("foe2")
+nozzle__fire = bar(0.152, 0.127, 0.028, 0.8, 0.91) | cut(rear(0.895)) | mat("foeGlow")

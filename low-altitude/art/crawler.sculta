@@ -1,0 +1,53 @@
+# AUTONOMOUS WALKER: octagonal shell in four plates, four armoured legs, laser head.
+# --- kit shared by all ground vehicles: slab = chamfered plate, side = outline (y, z) extruded across x, fwd = lathe profile (r, distance) pointing at the nose
+def slab(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(top_rim, b)
+def side(p, x0, x1) = extrude2d(p, x0, x1) | rot(90, 0, 0) | rot(0, 0, 90)
+def fwd(p, x, y, z, n=10) = revolve(p, segs=n) | rot(90, 0, 0) | move(x, y, z)
+def seam(y, w=0.02) = box(3, w, 3, at=(0, y, 0))
+def slat(w, x, y, z, d=0.045) = box(w, d, 0.018) | rot(-32, 0, 0) | move(x, y, z)
+
+# --- body
+body__pan = load("body#0")
+body__core = load("body#1") | move(0, 0, -0.44) | scale(0.93, 0.93, 0.93) | move(0, 0, 0.44) | mat("foeDark")
+body__shell = load("body#1") | cut([box(1.2, 0.022, 0.4, at=(0, 0, 0.45)) | rot(0, 0, i * 90) for i in range(2)])
+body__belly = load("body#2")
+body__ring = load("body#3")
+body__pack = box(0.3, 0.24, 0.2, at=(0, 0.34, 0.43)) | bevel(all, 0.035) | cut(box(0.2, 0.09, 0.1, at=(0, 0.42, 0.5))) | mat("foe2")
+body__packpit = box(0.21, 0.09, 0.03, at=(0, 0.405, 0.455)) | mat("gun")
+body__packslats = [slat(0.2, 0, 0.4 + i * 0.035, 0.485, 0.035) for i in range(3)] | mat("darksteel")
+body__packmark = slab(0.312, 0.08, 0.1, 0, 0.312, 0.488, 0.015) | mat("foeMark")
+# face: glowing slit under a brow
+body__face = [slab(0.28, 0.07, 0.03, 0, -0.32, 0.412, 0.012), box(0.28, 0.05, 0.03, at=(0, -0.33, 0.325)), box(0.03, 0.06, 0.08, at=(0.13, -0.33, 0.37)), box(0.03, 0.06, 0.08, at=(-0.13, -0.33, 0.37))] | mat("foeDark")
+body__eye = box(0.225, 0.05, 0.058, at=(0, -0.35, 0.37)) | mat("foeEye")
+#each L,1 R,-1
+body__lampbox$1 = slab(0.1237, 0.0975, 0.0938, $2 * 0.1, -0.335, 0.4657, 0.021) | cut(box(0.0885, 0.06, 0.0615, at=($2 * 0.1, -0.3875, 0.462))) | mat("foeDark")
+body__lamp$1 = box(0.084, 0.0285, 0.0525, at=($2 * 0.1, -0.38, 0.4598)) | mat("lampWarm")
+#end
+
+# --- legs, built pointing backwards (+y) from the hip and turned into place
+def leg(m, a, x, y) = m | rot(0, 0, a) | move(x, y, 0.41)
+#each FL,-135,1,-1 FR,135,-1,-1 BL,-45,1,1 BR,45,-1,1
+leg$1__hip = leg(cyl(0.105, 0.2, segs=8, axis=x, at=(0, 0.04, 0)), $2, $3 * 0.2, $4 * 0.2) | mat("foeDark")
+leg$1__cap = leg(cyl(0.066, 0.24, segs=8, axis=x, at=(0, 0.04, 0)), $2, $3 * 0.2, $4 * 0.2) | mat("gun")
+leg$1__bone = leg(side([(0, -0.03), (0.04, 0.08), (0.2, 0.17), (0.36, 0.14), (0.37, 0.05), (0.22, 0.01)], -0.07, 0.07), $2, $3 * 0.2, $4 * 0.2) | mat("foeDark")
+leg$1__thigh = leg(side([(-0.02, -0.05), (0.02, 0.1), (0.2, 0.21), (0.38, 0.17), (0.4, 0.05), (0.22, 0)], -0.1, 0.1) | bevel(sharp, 0.016), $2, $3 * 0.2, $4 * 0.2) | mat("foe")
+leg$1__mark = leg(slab(0.216, 0.12, 0.034, 0, 0, 0, 0.01) | rot(31.4, 0, 0) | move(0, 0.135, 0.17), $2, $3 * 0.2, $4 * 0.2) | mat("foeMark")
+leg$1__knee = leg(cyl(0.075, 0.25, segs=8, axis=x, at=(0, 0.33, 0.08)) | bevel(outer_rim, 0.015), $2, $3 * 0.2, $4 * 0.2) | mat("darksteel")
+leg$1__shin = leg(side([(0.25, 0.08), (0.4, 0.1), (0.45, -0.08), (0.43, -0.33), (0.35, -0.33)], -0.065, 0.065), $2, $3 * 0.2, $4 * 0.2) | mat("foe2")
+leg$1__plate = leg(slab(0.18, 0.26, 0.05, 0, -0.005, 0, 0.025) | rot(-83, 0, 0) | move(0, 0.455, -0.055), $2, $3 * 0.2, $4 * 0.2) | mat("foe")
+leg$1__piston = leg(cyl(0.024, 0.2, segs=6, at=(0, 0, 0)) | rot(-38, 0, 0) | move(0, 0.25, -0.05), $2, $3 * 0.2, $4 * 0.2) | mat("steel")
+leg$1__foot = leg(cone(0.135, 0.085, 0.09, segs=8, at=(0, 0.385, -0.365)), $2, $3 * 0.2, $4 * 0.2) | mat("foeDark")
+#end
+
+# --- laser head: armoured cheeks, power pack, finned tube with a deep lens
+turret__ring = load("turret#0")
+turret__cheek = load("turret#1,2") | cut(seam(0.045))
+turret__cheekcore = [box(0.05, 0.24, 0.16, at=(q * 0.165, 0.02, 0.68)) for q in [-1, 1]] | mat("foeDark")
+turret__pack = slab(0.28, 0.17, 0.11, 0, 0.13, 0.645) | cut(box(0.2, 0.06, 0.025, at=[(0, 0.215, 0.625), (0, 0.215, 0.665)])) | mat("foe2")
+barrel__tube = load("barrel#0")
+barrel__fins = [cyl(0.135, 0.03, segs=10, axis=y, at=(0, 0.14 - i * 0.055, 0.71)) for i in range(4)] | mat("gun")
+barrel__neck = fwd([(0, 0), (0.085, 0), (0.085, 0.06), (0.065, 0.08), (0.065, 0.22), (0, 0.22)], 0, -0.1, 0.71) | mat("gun")
+barrel__bell = fwd([(0.06, 0), (0.09, 0), (0.108, 0.05), (0.108, 0.13), (0.085, 0.145), (0.072, 0.1), (0.06, 0.09), (0.06, 0)], 0, -0.33, 0.71) | mat("foe")
+barrel__lens = cyl(0.074, 0.03, segs=10, axis=y, at=(0, -0.458, 0.71)) | bevel(outer_rim, 0.014) | mat("charge")
+barrel__pipes = [box(0.03, 0.26, 0.03, at=(q * 0.075, -0.2, 0.775)) for q in [-1, 1]] | mat("copper")
+barrel__mark = slab(0.07, 0.2, 0.04, 0, 0.06, 0.835, 0.012) | mat("foeMark")

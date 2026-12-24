@@ -1,0 +1,56 @@
+# WATCHTOWER: armoured cabin on a braced steel frame.
+# faction vocabulary, the same in all fixed defences (see flak.sculta): bx / lid = block bevelled all round / on its top edge, side / plate = plain / bevelled plate from its outline in (y, z) between x0 and x1, panel = bevelled plate on a wall facing the front, from u0 to u1 and z0 to z1
+def bx(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(all, b)
+def lid(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(top_rim, b)
+def panel(u0, u1, z0, z1, y, t, b=0.02) = extrude2d([(u0, z0), (u1, z0), (u1, z1), (u0, z1)], 0, t) | bevel(top_rim, b) | rot(90, 0, 0) | move(0, y, 0)
+
+# ---- frame: shoes on concrete feet, joint plates, caged ladder, equipment box with its riser
+body__feet = load("body#0-3")
+body__shoes = [lid(0.21, 0.21, 0.06, 0.52, -0.52, 0.18, 0.02) | rot(0, 0, i * 90) for i in range(4)] | mat("darksteel")
+body__truss = load("body#4-27")
+body__joints = [panel(0.38, 0.56, 1.09, 1.32, -0.55, 0.035, 0.01), panel(-0.56, -0.38, 1.09, 1.32, -0.55, 0.035, 0.01), panel(0.34, 0.52, 2.2, 2.43, -0.51, 0.035, 0.01), panel(-0.52, -0.34, 2.2, 2.43, -0.51, 0.035, 0.01)] | mat("foe")
+body__joints2 = [panel(0.38, 0.56, 1.09, 1.32, -0.55, 0.035, 0.01) | rot(0, 0, 90), panel(-0.56, -0.38, 1.09, 1.32, -0.55, 0.035, 0.01) | rot(0, 0, 90), panel(0.34, 0.52, 2.2, 2.43, -0.51, 0.035, 0.01) | rot(0, 0, 90), panel(-0.52, -0.34, 2.2, 2.43, -0.51, 0.035, 0.01) | rot(0, 0, 90)] | mat("foe")
+body__ladder = load("body#28-42")
+_hoop = tube([(0.6, -0.05, 0), (0.75, -0.05, 0), (0.84, 0.04, 0), (0.84, 0.16, 0), (0.75, 0.25, 0), (0.6, 0.25, 0)], r=0.02, segs=4)
+body__hoops = [_hoop | move(0, 0, 1.35 + i * 0.5) for i in range(4)] | mat("steel")
+body__cage = [box(0.028, 0.04, 1.85, at=(0.845, 0.1, 2.2)), box(0.028, 0.04, 1.85, at=(0.76, -0.045, 2.2)), box(0.028, 0.04, 1.85, at=(0.76, 0.245, 2.2))] | mat("steel")
+body__box = load("body#43")
+body__boxlid = lid(0.56, 0.56, 0.06, -0.1, 0.1, 0.72, 0.02) | mat("foe")
+body__boxdoor = [panel(-0.31, -0.115, 0.2, 0.62, -0.15, 0.03, 0.012), panel(-0.085, 0.11, 0.2, 0.62, -0.15, 0.03, 0.012)] | mat("foe")
+
+# ---- platform: fascia frame round a grating of planks, railing
+body__deck = box(1.5, 1.5, 0.05, at=(0, 0, 3.445)) | mat("gun")
+body__fascia = [box(1.6, 0.06, 0.13, at=(0, -0.77, 3.45)) | rot(0, 0, i * 90) for i in range(4)] | mat("foe2")
+body__planks = [box(1.46, 0.055, 0.03, at=(0, -0.7 + i * 0.08, 3.485)) for i in [0, 1, 2]] | mat("darksteel")
+body__planks2 = [box(0.055, 1.18, 0.03, at=(0.7 - i * 0.08, 0.12, 3.485)) for i in [0, 1, 2]] | mat("darksteel")
+body__railing = load("body#45-61")
+
+# ---- cabin: wall plates over a dark core, framed windows
+cabin__core = box(0.98, 0.98, 0.5, at=(0, 0, 3.73)) | mat("foeDark")
+_wall = [panel(-0.51, -0.02, 3.49, 3.955, -0.48, 0.05, 0.02), panel(0.02, 0.51, 3.49, 3.955, -0.48, 0.05, 0.02)]
+cabin__wallF = _wall | mat("foe")
+cabin__wallL = _wall | rot(0, 0, 90) | mat("foe")
+cabin__wallB = _wall | rot(0, 0, 180) | mat("foe")
+cabin__wallR = _wall | rot(0, 0, -90) | mat("foe")
+cabin__mark = load("cabin#1")
+cabin__dark = load("cabin#2")
+cabin__glass = load("cabin#3-10")
+cabin__posts = [bx(0.15, 0.15, 0.48, 0.485, -0.485, 4.17, 0.02) | rot(0, 0, i * 90) for i in range(4)] | mat("foe")
+cabin__sill = [box(0.86, 0.09, 0.045, at=(0, -0.52, 3.995)) | rot(0, 0, i * 90) for i in range(4)] | mat("foe2")
+cabin__mullion = [box(0.055, 0.06, 0.38, at=(0, -0.515, 4.2)) | rot(0, 0, i * 90) for i in range(4)] | mat("foe2")
+
+# ---- roof: four plates over a dark hip, vent stack, lamp, whip, sensor with its hood
+cabin__eave = bx(1.26, 1.26, 0.08, 0, 0, 4.43, 0.02) | mat("foe2")
+cabin__hip = extrude2d([(-0.6, 4.46), (0.6, 4.46), (0.24, 4.7), (-0.24, 4.7)], -0.24, 0.24) | rot(90, 0, 0) | mat("foeDark")
+cabin__hip2 = extrude2d([(-0.6, 4.46), (0.6, 4.46), (0.24, 4.7), (-0.24, 4.7)], -0.24, 0.24) | rot(90, 0, 90) | mat("foeDark")
+cabin__slab = box(1.16, 1.16, 0.05, at=(0, 0, 4.48)) | mat("foeDark")
+cabin__roof = [extrude2d([(-0.565, 0), (0.565, 0), (0.225, 0.4), (-0.225, 0.4)], 0, 0.05) | bevel(top_rim, 0.02) | rot(33.7, 0, 0) | move(0, -0.59, 4.46) | rot(0, 0, i * 90) for i in range(4)] | mat("foe")
+cabin__ribs = [box(0.05, 0.36, 0.05, at=(x, 0.2, 0.05)) | rot(33.7, 0, 0) | move(0, -0.59, 4.46) for x in [-0.2, 0.2]] | mat("foe2")
+cabin__stack = bx(0.4, 0.4, 0.12, 0, 0, 4.75, 0.02) | mat("gun")
+cabin__stackrim = box(0.46, 0.46, 0.03, at=(0, 0, 4.72)) | mat("foe2")
+cabin__whip = load("cabin#18-20")
+cabin__eyebox = bx(0.18, 0.2, 0.15, 0.36, 0.28, 4.7, 0.025) | mat("foe2")
+cabin__eyefoot = box(0.12, 0.12, 0.14, at=(0.36, 0.28, 4.6)) | mat("foeDark")
+cabin__eyeglass = box(0.13, 0.03, 0.09, at=(0.36, 0.175, 4.7)) | mat("foeGlass")
+cabin__eye = box(0.08, 0.03, 0.05, at=(0.36, 0.165, 4.7)) | mat("foeEye")
+cabin__lamp = load("cabin#21-24")

@@ -1,0 +1,52 @@
+# SEARCHLIGHT on a steel tower.
+# faction vocabulary, the same in all fixed defences (see flak.sculta): bx / lid = block bevelled all round / on its top edge, side / plate = plain / bevelled plate from its outline in (y, z) between x0 and x1
+def bx(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(all, b)
+def lid(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(top_rim, b)
+def side(p, x0, x1) = extrude2d(p, x0, x1) | rot(90, 0, 90)
+def plate(p, x0, x1, b=0.02) = extrude2d(p, x0, x1) | bevel(top_rim, b) | rot(90, 0, 90)
+def ringblock(r0, r1, ri, z0, z1, n) = revolve([(r0, z0), (r1, z1), (ri, z1), (ri, z0), (r0, z0)], segs=n) | rot(0, 0, 180 / n)
+def slots(n, w, r=1.5) = [box(r, w, 1, at=(r / 2 + 0.3, 0, 0.3)) | rot(0, 0, (i + 0.5) * 360 / n) for i in range(n)]
+
+# ---- foot: eight precast blocks round a dark slab, bags, power cabinet, cable up one leg
+body__slab = cyl(0.68, 0.17, segs=8, at=(0, 0, 0.09)) | rot(0, 0, 22.5) | mat("concrete2")
+body__blocks = ringblock(0.72, 0.68, 0.45, 0, 0.13, 8) | cut(slots(8, 0.035)) | mat("concrete2")
+body__mark = box(0.3, 0.03, 0.08, at=(0, -0.655, 0.065)) | mat("foeMark")
+body__bags = load("body#1-10")
+body__box = load("body#11-12")
+body__boxlid = lid(0.4, 0.3, 0.05, 0, -0.1, 0.515, 0.015) | mat("foe")
+body__tower = load("body#13")
+body__soles = [lid(0.19, 0.19, 0.06, 0.375, -0.355, 0.2, 0.02) | mirror(x), lid(0.19, 0.19, 0.06, 0.375, 0.395, 0.2, 0.02) | mirror(x)] | mat("darksteel")
+body__rail = side([(-0.385, 0.2), (-0.345, 0.2), (-0.245, 2.44), (-0.285, 2.44)], 0.115, 0.15) | mirror(x) | mat("steel")
+body__rungs = [box(0.24, 0.035, 0.04, at=(0, -0.355 + i * 0.0107, 0.42 + i * 0.24)) for i in range(9)] | mat("steel")
+body__cable = tube([(0.15, 0.02, 0.4), (0.33, 0.02, 0.42), (0.4, -0.12, 0.6), (0.31, -0.1, 2.42)], r=0.035, segs=6) | mat("rubber")
+
+# ---- platform: rim over a dark step, radial grating, braces, railing with a middle rail
+body__brace = [side([(-0.27, 2.2), (-0.23, 2.2), (-0.5, 2.43), (-0.56, 2.43)], -0.03, 0.03) | rot(0, 0, 45 + i * 90) for i in range(4)] | mat("foe2")
+body__rim = ringblock(0.585, 0.62, 0.47, 2.43, 2.525, 8) | mat("foe")
+body__deck = cyl(0.52, 0.06, segs=8, at=(0, 0, 2.475)) | rot(0, 0, 22.5) | mat("foeDark")
+body__grate = [box(0.05, 0.24, 0.035, at=(0, -0.355, 2.515)) | rot(0, 0, i * 22.5) for i in range(16)] | mat("steel")
+body__railing = load("body#22-36")
+body__midrail = [box(0.43, 0.028, 0.028, at=(0, -0.527, 2.65)) | rot(0, 0, i * 45) for i in range(1, 8)] | mat("darksteel")
+
+# ---- yoke: bearing, base beam, two tapered arms with trunnion caps
+turret__race = cyl(0.27, 0.05, segs=12, at=(0, 0, 2.57)) | mat("foeDark")
+turret__ring = cyl(0.235, 0.06, segs=12, at=(0, 0, 2.625)) | bevel(top_rim, 0.02) | mat("foe2")
+turret__beam = bx(0.94, 0.22, 0.08, 0, 0, 2.7, 0.02) | mat("foe2")
+turret__motor = [bx(0.2, 0.13, 0.12, 0.2, 0.05, 2.79, 0.025), bx(0.2, 0.13, 0.12, -0.2, 0.05, 2.79, 0.025)] | mat("foeDark")
+turret__arm = plate([(-0.12, 2.68), (0.12, 2.68), (0.115, 2.95), (0.085, 3.27), (-0.085, 3.27), (-0.115, 2.95)], 0.435, 0.5) | mirror(x) | mat("foe2")
+turret__stripe = box(0.02, 0.19, 0.08, at=(0.5, 0, 2.86)) | mirror(x) | mat("foeMark")
+turret__cap = cyl(0.065, 0.04, segs=8, axis=x, at=(0.515, 0, 3.2)) | mirror(x) | mat("steel")
+
+# ---- lamp: drum in two shells with a dark joint, cooling fins behind, deep bezel round the lens, visor and vent
+lamp__core = cyl(0.36, 0.36, segs=12, axis=y, at=(0, 0.02, 3.2)) | mat("foeDark")
+lamp__front = revolve([(0.36, 0), (0.41, 0), (0.42, 0.15), (0.36, 0.15), (0.36, 0)], segs=14) | rot(90, 0, 0) | move(0, -0.045, 3.2) | mat("foe")
+lamp__bezel = revolve([(0.33, 0), (0.435, 0), (0.435, 0.06), (0.41, 0.09), (0.355, 0.09), (0.33, 0)], segs=14) | rot(90, 0, 0) | move(0, -0.2, 3.2) | mat("foeDark")
+lamp__band = cyl(0.43, 0.06, segs=14, axis=y, at=(0, -0.11, 3.2)) | mat("foeMark")
+lamp__rear = revolve([(0, 0), (0.4, 0), (0.385, 0.1), (0.29, 0.2), (0, 0.2)], segs=14) | rot(-90, 0, 0) | move(0, -0.005, 3.2) | mat("foe")
+lamp__fins = [cyl(0.25, 0.03, segs=10, axis=y, at=(0, 0.225, 3.2)), cyl(0.22, 0.03, segs=10, axis=y, at=(0, 0.285, 3.2))] | mat("steel")
+lamp__stem = cyl(0.15, 0.17, segs=8, axis=y, at=(0, 0.27, 3.2)) | mat("foeDark")
+lamp__axle = load("lamp#4")
+lamp__lens = cyl(0.345, 0.03, segs=14, axis=y, at=(0, -0.225, 3.2)) | mat("lampWarm")
+lamp__bars = load("lamp#6-8")
+lamp__visor = side([(-0.34, 3.635), (-0.32, 3.665), (0.02, 3.64), (0.02, 3.575)], -0.165, 0.165) | mat("foe2")
+lamp__vent = lid(0.2, 0.16, 0.08, 0, 0.12, 3.6, 0.02) | mat("foe2")

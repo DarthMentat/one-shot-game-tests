@@ -1,0 +1,147 @@
+# FRIENDSHIP, the allied carrier. Pale ceramic plates over slate, a framed hangar portal, glazed bridge under a visor, service arm with a fuel hose, a clear landing deck.
+def plan(y0, y1, w, fx, fy, b) = [(w / 2, y0 + fy), (w / 2, y1 - b), (w / 2 - b, y1), (b - w / 2, y1), (-w / 2, y1 - b), (-w / 2, y0 + fy), (fx - w / 2, y0), (w / 2 - fx, y0)]
+# handrails: two bars and posts, along x, along y
+def rx(x0, x1, y, z, n) = [box(x1 - x0, 0.035, 0.035, at=((x0 + x1) / 2, y, z + 0.2)), box(x1 - x0, 0.03, 0.03, at=((x0 + x1) / 2, y, z + 0.1)), box(0.035, 0.035, 0.24, at=[(x0 + (x1 - x0) * i / n, y, z + 0.09) for i in range(n + 1)])]
+def ry(y0, y1, x, z, n) = [box(0.035, y1 - y0, 0.035, at=(x, (y0 + y1) / 2, z + 0.2)), box(0.03, y1 - y0, 0.03, at=(x, (y0 + y1) / 2, z + 0.1)), box(0.035, 0.035, 0.24, at=[(x, y0 + (y1 - y0) * i / n, z + 0.09) for i in range(n + 1)])]
+
+# --- hull: shell plates, rubbing strake, bow gear
+_hull = load("body#0")
+body__hull = _hull
+body__strake = _hull | scale(1.022, 1, 1) | cut(box(4.6, 19, 4, at=(0, 0, 1))) | intersect(box(8, 18, 0.1, at=(0, 0, 1.76))) | mat("hero2")
+body__fender = [box(0.1, 0.16, 0.5, at=[(2.93, -5.1 + i * 2.6, 1.3) for i in range(5)]), box(0.1, 0.16, 0.5, at=[(-2.93, -5.1 + i * 2.6, 1.3) for i in range(5)])] | mat("heroDark")
+body__bow = load("body#1-4,7,8,10-19")
+body__stay = [box(0.05, 0.05, 0.3, at=[(2.18, -9.2, 2.2), (1.86, -9.9, 2.28), (1.42, -10.5, 2.36), (-2.18, -9.2, 2.2), (-1.86, -9.9, 2.28), (-1.42, -10.5, 2.36)])] | mat("hero2")
+body__windbed = box(1.5, 0.6, 0.08, at=(0, -9.66, 2.16)) | bevel(vertical, 0.08) | mat("heroDark")
+body__winddrum = cyl(0.15, 0.36, segs=10, axis=x, at=[(0.38, -9.66, 2.37), (-0.38, -9.66, 2.37)]) | mat("gun")
+body__windrim = cyl(0.21, 0.05, segs=10, axis=x, at=[(0.58, -9.66, 2.37), (0.18, -9.66, 2.37), (-0.18, -9.66, 2.37), (-0.58, -9.66, 2.37)]) | mat("heroMark")
+body__windgear = box(0.26, 0.34, 0.3, at=(0, -9.66, 2.34)) | bevel(top_rim, 0.05) | mat("hero")
+body__breakw = [box(1.7, 0.07, 0.24, at=(0.78, -8.98, 2.02), rot=(0, 0, 10)), box(1.7, 0.07, 0.24, at=(-0.78, -8.98, 2.02), rot=(0, 0, -10))] | mat("hero")
+body__breakb = [box(0.05, 0.2, 0.16, at=[(0.4, -8.93, 1.96), (1.1, -8.82, 1.96), (-0.4, -8.93, 1.96), (-1.1, -8.82, 1.96)])] | mat("hero2")
+
+# --- landing deck with its markings and lamps stays clear: plate seams, tie-down points, hose lockers outside the edge line
+body__deck = load("body#20")
+body__seam = [box(5.26, 0.035, 0.02, at=[(0, -4.95, 2.0), (0, -3.0, 2.0), (0, -1.05, 2.0), (0, 0.9, 2.0)]), box(0.035, 5.75, 0.02, at=[(1.72, -3.05, 2.0), (-1.72, -3.05, 2.0)])] | mat("gun")
+body__tie = box(0.13, 0.13, 0.03, at=[(1.3, -5.4, 2.0), (-1.3, -5.4, 2.0), (2.1, -4.4, 2.0), (-2.1, -4.4, 2.0), (2.1, -1.6, 2.0), (-2.1, -1.6, 2.0), (1.3, -0.6, 2.0), (-1.3, -0.6, 2.0)], rot=(0, 0, 45)) | mat("steel")
+body__post = load("body#21,22,24,25,27,28,30,31")
+body__plamp = load("body#23,26,29,32")
+body__pbase = box(0.3, 0.3, 0.06, at=[(2.72, 1.97, 1.9), (-2.72, 1.97, 1.9), (2.72, -7.88, 1.9), (-2.72, -7.88, 1.9)]) | mat("heroDark")
+body__rail = load("body#33-57")
+body__locker = box(0.14, 0.44, 0.24, at=[(2.74, -5.03, 1.98), (2.76, 0.43, 1.98), (-2.74, -5.03, 1.98), (-2.76, 0.43, 1.98)]) | mat("heroMark")
+body__lockt = box(0.15, 0.3, 0.06, at=[(2.74, -5.03, 2.09), (2.76, 0.43, 2.09), (-2.74, -5.03, 2.09), (-2.76, 0.43, 2.09)]) | mat("white")
+
+# --- apron: tow rails out of the hangar, stores, drum tank, hatch
+body__track = box(0.1, 2.2, 0.05, at=[(0.62, 4.2, 1.88), (-0.62, 4.2, 1.88)]) | mat("steel")
+body__sleeper = box(1.6, 0.1, 0.03, at=[(0, 3.3 + i * 0.5, 1.875) for i in range(5)]) | mat("gun")
+#each A,-2.1,3.7,hero2 B,-2.1,4.4,heroMark C,-1.4,4.3,hero D,1.35,4.6,hero2
+body__crate$1 = box(0.54, 0.54, 0.4, at=($2, $3, 2.08)) | bevel(sharp, 0.035) | cut([box(0.36, 0.36, 0.05, at=($2, $3, 2.29)), box(0.34, 0.05, 0.22, at=($2, $3 - 0.27, 2.08))]) | mat("$4")
+body__cskid$1 = [box(0.5, 0.1, 0.08, at=[($2, $3 - 0.17, 1.88), ($2, $3 + 0.17, 1.88)]), box(0.05, 0.56, 0.42, at=[($2 - 0.13, $3, 2.08), ($2 + 0.13, $3, 2.08)])] | mat("heroDark")
+#end
+body__tank = cyl(0.25, 1.06, segs=14, axis=y, at=(-2.4, 4.96, 2.2)) | bevel(outer_rim, 0.07) | mat("white")
+body__tband = cyl(0.275, 0.07, segs=14, axis=y, at=[(-2.4, 4.68, 2.2), (-2.4, 5.24, 2.2)]) | mat("heroMark")
+body__tsadd = box(0.44, 0.1, 0.24, at=[(-2.4, 4.68, 1.96), (-2.4, 5.24, 1.96)]) | mat("heroDark")
+body__tvalve = [cyl(0.07, 0.1, segs=8, at=(-2.4, 4.96, 2.47)), box(0.2, 0.05, 0.05, at=(-2.4, 4.96, 2.54))] | mat("gun")
+body__hatch = box(0.6, 0.5, 0.12, at=(1.9, 5.4, 1.92)) | bevel(vertical, 0.06) | bevel(top_rim, 0.03) | mat("hero2")
+body__reel = cyl(0.17, 0.26, segs=12, axis=x, at=(1.9, 3.9, 2.12)) | mat("rubber")
+body__reels = [cyl(0.23, 0.04, segs=12, axis=x, at=[(1.75, 3.9, 2.12), (2.05, 3.9, 2.12)]), box(0.4, 0.3, 0.06, at=(1.9, 3.9, 1.89))] | mat("heroMark")
+
+# --- first tier: ceramic plates over a slate core, cold windows in two rows, framed doors
+_t1 = loft([(1.8, plan(5.9, 11.2, 4.6, 0.6, 0.5, 0.45)), (3.3, plan(6.1, 11.0, 4.2, 0.55, 0.46, 0.42))])
+body__t1 = _t1 | cut([box(9, 0.04, 3, at=[(0, 8.13, 2.5), (0, 9.27, 2.5)]), box(9, 9, 0.04, at=(0, 9, 2.74)), box(9, 9, 0.05, at=(0, 9, 2.08))]) | cut(box(6, 0.17, 0.15, at=[(0, 6.85 + i * 0.36, 2.48) for i in range(4)] + [(0, 9.5 + i * 0.36, 2.48) for i in range(4)] + [(0, 6.85 + i * 0.36, 3.0) for i in range(4)] + [(0, 9.5 + i * 0.36, 3.0) for i in range(4)])) | mat("hero")
+body__t1in = loft([(1.8, plan(5.95, 11.15, 4.5, 0.6, 0.5, 0.45)), (3.3, plan(6.15, 10.95, 4.1, 0.55, 0.46, 0.42))]) | mat("heroDark")
+body__t1lit = [box(0.05, 0.15, 0.12, at=[(2.165, 6.85 + i * 0.36, 2.48) for i in range(4)] + [(2.165, 9.5 + i * 0.36, 2.48) for i in range(4)] + [(2.095, 6.85 + i * 0.36, 3.0) for i in range(4)] + [(2.095, 9.5 + i * 0.36, 3.0) for i in range(4)]), box(0.05, 0.15, 0.12, at=[(-2.165, 6.85 + i * 0.36, 2.48) for i in range(4)] + [(-2.165, 9.5 + i * 0.36, 2.48) for i in range(4)] + [(-2.095, 6.85 + i * 0.36, 3.0) for i in range(4)] + [(-2.095, 9.5 + i * 0.36, 3.0) for i in range(4)])] | mat("windowCold")
+body__mark = load("body#76,90")
+body__eave = extrude2d(plan(5.95, 11.1, 4.4, 0.57, 0.48, 0.44), 3.3, 3.46) | bevel(sharp, 0.035) | mat("hero2")
+body__terr = extrude2d(plan(6.05, 11.0, 4.2, 0.55, 0.46, 0.42), 3.4, 3.475) | mat("heroDark")
+body__trail = (rx(-1.5, 1.5, 6.1, 3.47, 4) + ry(8.0, 10.6, 2.1, 3.47, 3) + ry(8.0, 10.6, -2.1, 3.47, 3) + rx(-1.7, 1.7, 10.95, 3.47, 4)) | mat("hero2")
+
+# --- hangar portal: ceramic frame, orange lining, recessed shutter, light strip
+body__port = box(2.86, 0.42, 1.34, at=(0, 5.93, 2.5)) | bevel(vertical, 0.1) | bevel(top_rim, 0.06) | cut(box(2.4, 1, 1.12, at=(0, 5.6, 2.38))) | mat("hero")
+body__line = box(2.44, 0.3, 1.18, at=(0, 5.94, 2.38)) | cut(box(2.24, 1, 1.1, at=(0, 5.6, 2.32))) | mat("heroMark")
+body__shut = box(2.3, 0.08, 1.1, at=(0, 6.03, 2.36)) | mat("heroDark")
+body__slat = box(2.2, 0.06, 0.09, at=[(0, 5.98, 1.95 + i * 0.16) for i in range(5)]) | mat("hero2")
+body__warn = box(0.17, 0.2, 0.03, at=[(-1.2 + i * 0.3, 5.45, 1.875) for i in range(9)]) | mat("heroMark")
+body__lintel = box(2.3, 0.05, 0.12, at=(0, 5.715, 3.02)) | mat("heroMark")
+body__striplamp = box(2.1, 0.12, 0.1, at=(0, 5.84, 2.79)) | mat("lampWarm")
+body__portl = box(0.1, 0.05, 0.24, at=[(1.31, 5.71, 2.62), (-1.31, 5.71, 2.62)]) | mat("lampCold")
+body__fdoor = box(0.36, 0.14, 0.66, at=(-1.72, 6.02, 2.16)) | bevel(outer_rim, 0.03) | mat("hero2")
+body__fdlamp = box(0.14, 0.08, 0.05, at=(-1.72, 5.98, 2.56)) | mat("lampWarm")
+body__ladder = [box(0.045, 0.045, 1.7, at=[(1.62, 5.93, 2.7), (1.86, 5.93, 2.7)]), box(0.24, 0.045, 0.045, at=[(1.74, 5.93, 2.05 + i * 0.22) for i in range(7)])] | mat("steel")
+
+# --- bridge: plated base, glazing with mullions, visor, wings on brackets
+body__t2 = loft([(3.42, plan(6.7, 10.4, 3.3, 0.6, 0.7, 0.4)), (3.9, plan(6.8, 10.3, 3.12, 0.55, 0.65, 0.38))]) | cut([box(9, 0.04, 0.4, at=[(0, 8.2, 3.72), (0, 9.3, 3.72)]), box(0.04, 9, 0.4, at=[(-0.6, 8, 3.72), (0.6, 8, 3.72)]), box(9, 9, 0.04, at=(0, 8, 3.55))]) | mat("hero")
+body__t2in = loft([(3.42, plan(6.75, 10.35, 3.2, 0.6, 0.7, 0.4)), (3.88, plan(6.85, 10.25, 3.02, 0.55, 0.65, 0.38))]) | mat("heroDark")
+_gl = loft([(3.88, plan(6.83, 10.27, 3.06, 0.54, 0.64, 0.38)), (4.26, plan(6.98, 10.2, 2.84, 0.5, 0.6, 0.36))])
+body__glass = _gl | mat("canopy")
+body__glit = _gl | scale(1.008, 0.9965, 1) | intersect([box(0.23, 1.4, 0.22, at=[(-0.825 + i * 0.33, 7.1, 4.08) for i in range(6)]), box(0.8, 0.2, 0.2, at=[(1.45, 7.75, 4.08), (1.45, 8.35, 4.08), (1.45, 9.55, 4.08), (-1.45, 7.75, 4.08), (-1.45, 8.95, 4.08), (-1.45, 9.55, 4.08)])]) | mat("windowCold")
+body__mull = [box(0.055, 0.07, 0.42, at=[(-0.99 + i * 0.33, 6.9, 4.07) for i in range(7)], rot=(-22, 0, 0)), box(0.07, 0.055, 0.42, at=[(1.475, 7.5 + i * 0.6, 4.07) for i in range(5)], rot=(0, -16, 0)), box(0.07, 0.055, 0.42, at=[(-1.475, 7.5 + i * 0.6, 4.07) for i in range(5)], rot=(0, 16, 0))] | mat("hero")
+body__visor = extrude2d(plan(6.78, 10.35, 3.12, 0.55, 0.65, 0.38), 4.24, 4.4) | bevel(sharp, 0.03) | mat("hero")
+body__roof = extrude2d(plan(6.95, 10.22, 2.88, 0.5, 0.6, 0.34), 4.36, 4.42) | mat("hero2")
+body__wing = box(5.0, 0.6, 0.1, at=(0, 7.5, 3.86)) | mat("hero")
+body__wingd = box(0.8, 0.46, 0.03, at=[(2.05, 7.5, 3.915), (-2.05, 7.5, 3.915)]) | mat("heroDark")
+body__wingb = [box(0.9, 0.07, 0.1, at=[(1.95, 7.3, 3.7), (1.95, 7.7, 3.7)], rot=(0, -20, 0)), box(0.9, 0.07, 0.1, at=[(-1.95, 7.3, 3.7), (-1.95, 7.7, 3.7)], rot=(0, 20, 0))] | mat("hero2")
+body__wingr = load("body#67-75,81-89")
+body__wingp = [box(0.74, 0.04, 0.14, at=[(2.08, 7.24, 3.97), (-2.08, 7.24, 3.97)])] | mat("hero")
+body__nav = load("body#95-98")
+body__pelorus = [cyl(0.06, 0.24, segs=8, at=[(2.25, 7.5, 4.02), (-2.25, 7.5, 4.02)]), cyl(0.09, 0.05, segs=8, at=[(2.25, 7.5, 4.15), (-2.25, 7.5, 4.15)])] | mat("gun")
+# life rafts in cradles
+body__raft = cyl(0.095, 0.32, segs=8, axis=y, at=[(1.86, 8.6 + i * 0.46, 3.62) for i in range(4)] + [(-1.86, 8.6 + i * 0.46, 3.62) for i in range(4)]) | mat("white")
+body__raftb = box(0.21, 0.06, 0.18, at=[(1.86, 8.6 + i * 0.46, 3.55) for i in range(4)] + [(-1.86, 8.6 + i * 0.46, 3.55) for i in range(4)]) | mat("heroDark")
+
+# --- bridge roof: mast house, vents, searchlight, radome, cooler
+body__rplate = box(1.0, 1.4, 0.16, at=(0, 8.4, 4.48)) | bevel(vertical, 0.1) | bevel(top_rim, 0.04) | mat("hero")
+body__rmark = box(0.3, 1.2, 0.03, at=(0, 8.4, 4.565)) | mat("heroMark")
+body__rvent = [cyl(0.11, 0.24, segs=8, at=[(1.0, 9.7, 4.52), (-1.0, 9.7, 4.52)]), cone(0.21, 0.14, 0.11, segs=10, at=[(1.0, 9.7, 4.7), (-1.0, 9.7, 4.7)])] | mat("hero")
+body__search = load("body#104-106")
+body__domeb = cyl(0.15, 0.12, segs=10, at=(-0.95, 7.55, 4.46)) | mat("heroDark")
+body__dome = [cyl(0.21, 0.14, segs=12, at=(-0.95, 7.55, 4.58)), cone(0.21, 0.09, 0.14, segs=12, at=(-0.95, 7.55, 4.72))] | mat("white")
+body__cool = box(0.5, 0.7, 0.2, at=[(1.0, 8.65, 4.5), (-1.0, 8.65, 4.5)]) | bevel(top_rim, 0.04) | mat("hero")
+body__coolf = cyl(0.17, 0.03, segs=10, at=[(1.0, 8.5, 4.605), (1.0, 8.82, 4.605), (-1.0, 8.5, 4.605), (-1.0, 8.82, 4.605)]) | mat("gun")
+
+# --- stern: nozzles with a glowing throat, winch, bitts
+body__noz = [box(0.76, 0.34, 0.56, at=[(1.1, 11.53, 0.7), (-1.1, 11.53, 0.7)])] | bevel(outer_rim, 0.06) | cut(box(0.54, 0.3, 0.34, at=[(1.1, 11.7, 0.7), (-1.1, 11.7, 0.7)])) | mat("heroDark")
+body__glow = box(0.52, 0.06, 0.32, at=[(1.1, 11.6, 0.7), (-1.1, 11.6, 0.7)]) | mat("heroGlow")
+body__nozv = box(0.05, 0.12, 0.34, at=[(1.1, 11.66, 0.7), (-1.1, 11.66, 0.7)]) | mat("gun")
+body__sbitt = load("body#109,110,113,114")
+body__swinch = cyl(0.15, 0.7, segs=10, axis=x, at=(0, 11.45, 2.12)) | mat("gun")
+body__swrim = cyl(0.21, 0.05, segs=10, axis=x, at=[(0.36, 11.45, 2.12), (0, 11.45, 2.12), (-0.36, 11.45, 2.12)]) | mat("heroMark")
+body__swbed = box(1.0, 0.34, 0.1, at=(0, 11.45, 1.9)) | mat("heroDark")
+
+# --- funnel
+_fun = loft([(4.4, [(0.45, -0.36), (0.45, 0.38), (0.34, 0.5), (-0.34, 0.5), (-0.45, 0.38), (-0.45, -0.36), (-0.34, -0.5), (0.34, -0.5)]), (5.34, [(0.37, -0.06), (0.37, 0.5), (0.28, 0.6), (-0.28, 0.6), (-0.37, 0.5), (-0.37, -0.06), (-0.28, -0.18), (0.28, -0.18)])]) | move(0, 9.55, 0)
+funnel__skin = _fun | cut([box(2, 0.46, 0.26, at=(0, 9.6, 4.66)), box(0.48, 0.5, 0.4, at=(0, 9.78, 5.3))]) | mat("hero")
+funnel__in = box(0.7, 0.6, 0.66, at=(0, 9.62, 4.76)) | mat("heroDark")
+funnel__louv = box(0.86, 0.42, 0.04, at=[(0, 9.6, 4.57 + i * 0.09) for i in range(3)]) | mat("hero2")
+funnel__band = _fun | move(0, -9.6, 0) | scale(1.04, 1.03, 1) | move(0, 9.6, 0) | intersect(box(2, 3, 0.2, at=(0, 9.6, 5.02))) | mat("heroMark")
+funnel__pipe = pipe(0.15, 0.1, 0.42, segs=8, at=[(0, 9.95, 5.27), (0, 9.62, 5.27)]) | mat("gun")
+
+# --- mast with platform, yard and stays; turning antenna
+mast__post = load("mast#0")
+mast__yard = [box(1.4, 0.07, 0.06, at=(0, 8.0, 5.3)), box(0.05, 0.05, 0.2, at=[(0.62, 8.0, 5.4), (-0.62, 8.0, 5.4), (0.3, 8.0, 5.4), (-0.3, 8.0, 5.4)])] | mat("hero2")
+mast__plat = [box(0.6, 0.6, 0.05, at=(0, 7.86, 4.88)), box(0.34, 0.34, 0.05, at=(0, 8.0, 5.52))] | mat("heroDark")
+mast__stay = [box(0.05, 0.5, 0.05, at=[(0.2, 7.86, 4.78), (-0.2, 7.86, 4.78)], rot=(30, 0, 0))] | mat("hero2")
+mast__lamp = load("mast#2")
+scan__base = cyl(0.09, 0.2, segs=8, at=(0, 7.66, 4.99)) | mat("heroDark")
+scan__bar = box(1.1, 0.13, 0.2, at=(0, 7.6, 5.1)) | bevel(sharp, 0.035) | mat("white")
+scan__mark = load("scan#2")
+scan__back = box(0.4, 0.12, 0.12, at=(0, 7.72, 5.1)) | mat("heroDark")
+
+# --- service arm: pedestal with ring and ladder, machinery house, counterweight, jib with the hose
+body__abase = cyl(0.42, 0.24, segs=12, at=(2.5, 3.5, 1.97)) | bevel(top_rim, 0.05) | mat("heroDark")
+arm__ped = cone(0.29, 0.24, 1.3, segs=12, at=(2.5, 3.5, 2.72)) | mat("hero")
+arm__pband = cyl(0.3, 0.1, segs=12, at=(2.5, 3.5, 2.5)) | mat("heroMark")
+arm__slew = cyl(0.34, 0.1, segs=12, at=(2.5, 3.5, 3.32)) | mat("gun")
+arm__house = box(0.62, 0.8, 0.46, at=(2.5, 3.5, 3.6)) | bevel(vertical, 0.09) | bevel(top_rim, 0.06) | cut([box(0.3, 0.3, 0.06, at=(2.5, 3.62, 3.83)), box(1, 0.04, 0.34, at=(2.5, 3.72, 3.6))]) | mat("heroMark")
+arm__housein = box(0.56, 0.66, 0.4, at=(2.5, 3.5, 3.59)) | mat("heroDark")
+arm__cab = box(0.36, 0.16, 0.34, at=(2.5, 3.09, 3.62)) | bevel(outer_rim, 0.04) | mat("hero")
+arm__glass = box(0.28, 0.1, 0.24, at=(2.5, 3.04, 3.64)) | mat("canopy")
+arm__cw = box(0.5, 0.36, 0.36, at=(2.5, 4.12, 3.6)) | bevel(sharp, 0.045) | mat("heroDark")
+arm__cwb = box(0.52, 0.08, 0.1, at=(2.5, 4.12, 3.72)) | mat("hero2")
+arm__jib = load("arm#4-34")
+arm__frame = tube([(2.5, 3.8, 3.8), (2.5, 3.4, 4.28), (2.5, 3.1, 3.8)], r=0.04) | mat("hero2")
+arm__stay = tube([(2.5, 3.4, 4.26), (2.5, -1.4, 4.02)], r=0.022) | mat("gun")
+arm__reel = cyl(0.13, 0.3, segs=10, axis=x, at=(2.5, 3.42, 3.92)) | mat("rubber")
+arm__head = load("arm#35,36")
+armG__pipe = load("armG#0")
+armG__collar = cyl(0.09, 0.08, segs=8, at=[(2.5, -1.66, 3.64), (2.5, -1.66, 3.36)]) | mat("gun")
+armG__nozzle = load("armG#1")
+armG__lip = cyl(0.1, 0.06, segs=8, at=(2.5, -1.66, 2.98)) | mat("rubber")

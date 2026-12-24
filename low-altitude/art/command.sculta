@@ -1,0 +1,102 @@
+# COMMAND VEHICLE: the tank chassis half as big again, long casemate, radar on a folding mast, missile box.
+# --- kit shared by all ground vehicles: slab = chamfered plate, side = outline (y, z) extruded across x, fwd = lathe profile (r, distance) pointing at the nose
+def slab(w, d, h, x, y, z, b=0.02) = box(w, d, h, at=(x, y, z)) | bevel(top_rim, b)
+def side(p, x0, x1) = extrude2d(p, x0, x1) | rot(90, 0, 0) | rot(0, 0, 90)
+def fwd(p, x, y, z, n=10) = revolve(p, segs=n) | rot(90, 0, 0) | move(x, y, z)
+def seam(y, w=0.02) = box(3, w, 3, at=(0, y, 0))
+def slat(w, x, y, z, d=0.045) = box(w, d, 0.018) | rot(-32, 0, 0) | move(x, y, z)
+def gla(m) = m | rot(15.5241, 0, 0) | move(0, -1.02, 0.5475)
+def pad(x, y, z, a) = box(0.3162, 0.0712, 0.0493) | rot(a, 0, 0) | move(x, y, z)
+
+# --- chassis: hull with a stepped glacis over dark structure
+body__hull = load("body#0")
+body__glcore = gla(box(0.7411, 0.495, 0.03, at=(0, 0, -0.012))) | mat("foeDark")
+body__glacis = gla(union([slab(0.3947, 0.48, 0.075, -0.1692, 0, 0.009, 0.036), slab(0.0886, 0.48, 0.075, 0.3222, 0, 0.009)])) | mat("foe")
+body__band = gla(slab(0.2062, 0.48, 0.081, 0.1531, 0, 0.015, 0.015)) | mat("foeMark")
+body__beam = load("body#3")
+body__hook = [box(0.075, 0.105, 0.105, at=(q * 0.2578, -1.2525, 0.3)) for q in [-1, 1]] | mat("foe2")
+body__rear = slab(0.6398, 0.075, 0.195, 0, 1.3275, 0.45) | mat("foe")
+body__rearhook = box(0.15, 0.105, 0.09, at=(0, 1.335, 0.285)) | mat("foeDark")
+
+#each L,1,11-16,17 R,-1,30-35,36
+# running gear: track band, links on both visible slopes, road wheels
+body__track$1 = side([(-1.083, 0.004), (1.083, 0.004), (1.325, 0.3068), (1.185, 0.4926), (-1.185, 0.4926), (-1.325, 0.3068)], 0.416, 0.739) | scale($2, 1, 1) | mat("tread")
+body__padf$1 = [pad($2 * 0.5775, -1.1204 - i * 0.0821, 0.0479 + i * 0.1036, -51.6) for i in range(3)] | mat("darksteel")
+body__padr$1 = [pad($2 * 0.5775, 1.1204 + i * 0.0821, 0.0479 + i * 0.1036, 51.6) for i in range(3)] | mat("darksteel")
+body__wheel$1 = load("body#$3")
+# fender in separate plates, stowage bins with lids
+body__fender$1 = load("body#$4") | cut([box(0.646, 0.02, 0.6, at=($2 * 0.5875, -0.78, 0.52)), box(0.646, 0.02, 0.6, at=($2 * 0.5875, -0.22, 0.52)), box(0.646, 0.02, 0.6, at=($2 * 0.5875, 0.24, 0.52))]) | mat("foe")
+body__bin$1 = [box(0.2584, 0.45, 0.075, at=($2 * 0.613, 0.57, 0.6295))] | mat("foeDark")
+body__binlid$1 = [slab(0.2788, 0.227, 0.054, $2 * 0.613, 0.4515, 0.682), slab(0.2788, 0.227, 0.054, $2 * 0.613, 0.6885, 0.682)] | mat("foe2")
+# exhaust: silencer in clamps with an open tail pipe; lamp in an armoured box
+body__muf$1 = cyl(0.087, 0.36, segs=8, axis=y, at=($2 * 0.613, 1.05, 0.6775)) | bevel(outer_rim, 0.0225) | mat("heat")
+body__tail$1 = pipe(0.0645, 0.0405, 0.135, segs=8) | rot(90, 0, 0) | move($2 * 0.613, 1.2825, 0.6775) | mat("gun")
+body__guard$1 = [slab(0.225, 0.0525, 0.1725, $2 * 0.613, 1.05 + q * 0.1044, 0.6805, 0.045) for q in [-1, 1]] | mat("foe2")
+body__lampbox$1 = slab(0.2475, 0.195, 0.1875, $2 * 0.596, -1.035, 0.6325, 0.042) | cut(box(0.177, 0.12, 0.123, at=($2 * 0.596, -1.14, 0.625))) | mat("foeDark")
+body__lamp$1 = box(0.168, 0.057, 0.105, at=($2 * 0.596, -1.125, 0.6205)) | mat("lampWarm")
+# skirt: thick plates with gaps on a dark carrier
+skirt$1__back = box(0.045, 2.1981, 0.2704, at=($2 * 0.752, -0.0173, 0.3926)) | mat("foeDark")
+skirt$1__plate = [side([(-1.1337, 0.3354), (-1.0385, 0.2465), (-0.4154, 0.2465), (-0.4154, 0.5356), (-1.1337, 0.5356)], 0.7625, 0.812), side([(0.3635, 0.2465), (0.9865, 0.2465), (1.0817, 0.3354), (1.0817, 0.5356), (0.3635, 0.5356)], 0.7625, 0.812)] | scale($2, 1, 1) | mat("foe")
+skirt$1__mid = side([(-0.3721, 0.2465), (0.3202, 0.2465), (0.3202, 0.5356), (-0.3721, 0.5356)], 0.7625, 0.812) | scale($2, 1, 1) | mat("foe2")
+skirt$1__mark = box(0.06, 0.1904, 0.2735, at=($2 * 0.7918, 0.8308, 0.3942)) | mat("foeMark")
+#end
+
+# --- casemate in plates over a dark core
+def vis(m) = m | rot(29.8, 0, 0) | move(0, -0.6, 0.93)
+body__core = load("body#42") | move(0, -0.22, -0.8) | scale(0.95, 0.98, 0.94) | move(0, 0.22, 0.8) | mat("foeDark")
+body__skin = load("body#42") | cut([seam(0.5, 0.018), seam(1.0, 0.018)])
+body__hoop = load("body#47")
+body__visor = vis(slab(0.84, 0.3, 0.08, 0, 0, 0.012, 0.022) | cut(box(0.22, 0.15, 0.1, at=[(-0.262, 0, 0.05), (0, 0, 0.05), (0.262, 0, 0.05)]))) | mat("foe2")
+body__glass = vis(box(0.78, 0.17, 0.02, at=(0, 0, 0.012))) | mat("foeGlass")
+body__brow = slab(0.86, 0.07, 0.05, 0, -0.44, 1.02) | mat("foe")
+# roof: mast channel, armour strips, hatch, launcher platform
+body__channel = box(0.3, 0.48, 0.03, at=(0, 0.14, 1.012)) | mat("foeDark")
+body__chrail = [slab(0.05, 0.48, 0.05, q * 0.165, 0.14, 1.03, 0.015) for q in [-1, 1]] | mat("foe2")
+body__strips = [slab(0.21, 0.5, 0.05, 0.31, 0.25, 1.028, 0.022), slab(0.21, 0.36, 0.05, -0.31, 0.32, 1.028, 0.022)] | mat("foe")
+body__cupola = cyl(0.1155, 0.05, segs=8, at=(-0.3, -0.015, 1.035)) | bevel(top_rim, 0.015) | mat("foeDark")
+body__lid = cyl(0.0737, 0.05, segs=8, at=(-0.3, -0.01, 1.077)) | bevel(top_rim, 0.02) | mat("foe2")
+body__hinge = box(0.088, 0.04, 0.05, at=(-0.3, 0.0785, 1.072)) | mat("foeDark")
+body__scopes = [box(0.045, 0.03, 0.045) | move(0, -0.0946, 0) | rot(0, 0, i * 45) | move(-0.3, -0.015, 1.062) for i in [-2, -1, 0, 1, 2]] | mat("foeGlass")
+body__well = load("body#51-55")
+# back: crew door and lamps bar
+body__doorframe = box(0.5, 0.05, 0.27, at=(0, 1.3, 0.735)) | mat("foeDark")
+body__door = [slab(0.21, 0.23, 0.05, 0, 0, 0) | rot(-90, 0, 0) | move(q * 0.115, 1.325, 0.735) for q in [-1, 1]] | mat("foe2")
+#each L,1,56,58,59,66,67 R,-1,69,71,72,79,80
+# side armour with lit slits under a hood, air intake, engine box with a deep grille, aerials
+body__side$1 = load("body#$3") | cut([seam(0.31, 0.022)])
+body__lit$1 = load("body#$4,$5")
+body__intake$1 = box(0.09, 0.28, 0.2, at=($2 * 0.575, 0.93, 0.78)) | cut(box(0.05, 0.22, 0.14, at=($2 * 0.61, 0.93, 0.78))) | mat("foe2")
+body__intakefins$1 = [box(0.04, 0.23, 0.022, at=($2 * 0.6, 0.93, 0.745 + i * 0.045)) for i in range(3)] | mat("darksteel")
+body__box$1 = slab(0.27, 0.44, 0.16, $2 * 0.6, -0.5, 0.64, 0.03) | cut(box(0.17, 0.32, 0.1, at=($2 * 0.6, -0.5, 0.71))) | mat("foe")
+body__boxpit$1 = box(0.18, 0.33, 0.02, at=($2 * 0.6, -0.5, 0.668)) | mat("gun")
+body__boxslats$1 = [slat(0.175, $2 * 0.6, -0.615 + i * 0.058, 0.7) for i in range(5)] | mat("darksteel")
+body__mast$1 = load("body#$6,$7")
+body__mastring$1 = cyl(0.045, 0.06, segs=8, at=($2 * 0.44, 1.12, 1.045)) | mat("steel")
+#end
+body__beacon = load("body#82")
+
+# --- launcher: yoke with pivots, box with four deep cells
+turret__ring = load("turret#0")
+turret__yoke = load("turret#1,2")
+turret__pivots = [cyl(0.07, 0.05, segs=8, axis=x, at=(q * 0.33, 0.9, 1.22)) for q in [-1, 1]] | mat("steel")
+turret__base = slab(0.5, 0.26, 0.05, 0, 0.84, 1.115, 0.015) | mat("foe2")
+barrel__core = box(0.47, 0.5, 0.21, at=(0, 0.83, 1.23)) | mat("foeDark")
+barrel__box = box(0.5, 0.66, 0.24, at=(0, 0.78, 1.23)) | bevel(all, 0.025) | cut(box(0.205, 0.26, 0.09, at=[(0.12, 0.46, 1.283), (-0.12, 0.46, 1.283), (0.12, 0.46, 1.177), (-0.12, 0.46, 1.177)])) | cut(seam(0.72, 0.022)) | mat("foe")
+barrel__cells = [box(0.21, 0.02, 0.095, at=(x, 0.565, z)) for (x, z) in [(0.12, 1.283), (-0.12, 1.283), (0.12, 1.177), (-0.12, 1.177)]] | mat("gun")
+barrel__missile = [fwd([(0, 0), (0.038, 0), (0.038, 0.09), (0.022, 0.15), (0, 0.17)], x, 0.57, z, 8) for (x, z) in [(0.12, 1.283), (-0.12, 1.283), (0.12, 1.177), (-0.12, 1.177)]] | mat("foeMark")
+barrel__band = box(0.516, 0.09, 0.256, at=(0, 0.92, 1.23)) | mat("foeMark")
+barrel__roof = slab(0.42, 0.33, 0.04, 0, 0.68, 1.355, 0.022) | mat("foe")
+barrel__vents = [box(0.19, 0.04, 0.08, at=(x, 1.105, z)) for (x, z) in [(0.115, 1.28), (-0.115, 1.28), (0.115, 1.18), (-0.115, 1.18)]] | mat("gun")
+
+# --- folding mast (built lying down) and its radar array
+mast__hinge = load("mast#0")
+mast__cheek = [cyl(0.12, 0.05, segs=8, axis=x, at=(q * 0.165, 0.26, 1.08)) for q in [-1, 1]] | mat("foe2")
+mast__beams = load("mast#1,2")
+mast__rungs = [box(0.17 - i * 0.012, 0.035, 0.035, at=(0, 0.1 - i * 0.14, 1.1)) for i in range(4)] | mat("foe2")
+mast__ram = cyl(0.03, 0.42, segs=6, axis=y, at=(0, 0.02, 1.075)) | mat("darksteel")
+radar__neck = load("radar#0")
+radar__frame = slab(0.86, 0.35, 0.09, 0, -0.68, 1.175, 0.02) | cut(box(0.77, 0.26, 0.1, at=(0, -0.68, 1.235))) | mat("foe")
+radar__pit = box(0.78, 0.27, 0.02, at=(0, -0.68, 1.18)) | mat("foeDark")
+radar__tiles = [box(0.125, 0.1, 0.03, at=(i * 0.15, -0.62, 1.205)) for i in range(-2, 3)] + [box(0.125, 0.1, 0.03, at=(i * 0.15, -0.74, 1.2)) for i in range(-2, 3)] | mat("foe2")
+radar__mark = box(0.88, 0.05, 0.08, at=(0, -0.855, 1.175)) | mat("foeMark")
+radar__spine = [box(0.6, 0.07, 0.05, at=(0, -0.68, 1.11)), box(0.07, 0.3, 0.05, at=(0, -0.66, 1.108))] | mat("foe2")

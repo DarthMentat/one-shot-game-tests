@@ -1,0 +1,100 @@
+# HANGAR. Armoured vault: dark shell, separate plates between deep arch ribs, framed skylights, slatted ridge vent, sliding doors with panels and wicket, lean-to workshops with seamed roofs.
+def arch(d, e, w) = extrude2d([(-3.95 - d, 0.05), (-3.95 - e, 0.05), (-3.95 - e, 1.75 + 0.3 * e), (-3.1 - 0.66 * e, 3.05 + 0.81 * e), (-1.45 - 0.19 * e, 3.7 + e), (1.45 + 0.19 * e, 3.7 + e), (3.1 + 0.66 * e, 3.05 + 0.81 * e), (3.95 + e, 1.75 + 0.3 * e), (3.95 + e, 0.05), (3.95 + d, 0.05), (3.95 + d, 1.75 + 0.3 * d), (3.1 + 0.66 * d, 3.05 + 0.81 * d), (1.45 + 0.19 * d, 3.7 + d), (-1.45 - 0.19 * d, 3.7 + d), (-3.1 - 0.66 * d, 3.05 + 0.81 * d), (-3.95 - d, 1.75 + 0.3 * d)], -w / 2, w / 2) | rot(90, 0, 0)
+
+body__slab = [box(0.8, 1.16, 0.1, at=[(-4.1 + 8.2 * (i % 2), -3.33 + 1.31 * floor(i / 2), 0.05) for i in range(12)]), box(7.36, 0.5, 0.1, at=(0, 3.7, 0.05)), box(7.36, 0.6, 0.1, at=(0, -3.65, 0.05))] | mat("concreteDark")
+body__floor = box(7.4, 3.6, 0.05, at=(0, -1.75, 0.105)) | mat("concrete2")
+body__shell = [arch(-0.2, -0.02, 0.23) | move(0, -1.9 + i, 0) for i in range(5)] | mat("foeDark")
+body__shellend = [arch(-0.2, -0.02, 0.6) | move(0, -3.0 + 6.3 * i, 0) for i in range(2)] | mat("foeDark")
+#each L,1 R,-1
+body__liner$1 = [box(0.24, 6.6, 0.05, at=($2 * 1.45, 0.15, 3.6)), box(0.24, 6.6, 0.05, at=(0, 0, 0)) | rot(0, $2 * 39, 0) | move($2 * 3.04, 0.15, 2.97), box(0.05, 6.6, 0.24, at=($2 * 3.86, 0.15, 1.75))] | mat("foeDark")
+#end
+body__wallB = load("body#3")
+body__rib = [arch(-0.05, 0.14, 0.13) | move(0, -1.9 + i, 0) for i in range(5)] | mat("foe")
+body__ribend = [arch(-0.05, 0.17, 0.3) | move(0, -2.94 + i * 6.12, 0) for i in range(2)] | mat("foe2")
+# plates, a dark gap to every rib and between the facets
+#each L,1 R,-1
+body__wall$1 = box(0.1, 0.78, 1.58, at=[($2 * 3.95, -2.36, 0.9), ($2 * 3.95, -1.4, 0.9), ($2 * 3.95, -0.4, 0.9), ($2 * 3.95, 0.6, 0.9), ($2 * 3.95, 1.6, 0.9), ($2 * 3.95, 2.56, 0.9)]) | mat("foe2")
+body__hip$1 = box(1.42, 0.78, 0.1, at=[(0, -2.36, 0), (0, -1.4, 0), (0, -0.4, 0), (0, 0.6, 0), (0, 1.6, 0), (0, 2.56, 0)]) | rot(0, $2 * 56.8, 0) | move($2 * 3.525, 0, 2.4) | mat("foe")
+body__shoulder$1 = box(1.66, 0.78, 0.1, at=[(0, -2.36, 0), (0, -0.4, 0), (0, 2.56, 0)]) | rot(0, $2 * 21.5, 0) | move($2 * 2.275, 0, 3.375) | mat("foe")
+body__hatch$1 = box(0.8, 0.5, 0.06, at=[(0, -0.4, 0.07), (0, 2.56, 0.07)]) | bevel(top_rim, 0.025) | rot(0, $2 * 21.5, 0) | move($2 * 2.275, 0, 3.375) | mat("foe2")
+body__redbase$1 = box(1.62, 0.8, 0.1, at=(0, -1.4, 0)) | rot(0, $2 * 21.5, 0) | move($2 * 2.275, 0, 3.375) | mat("foe2")
+# skylights: glass deep in a frame, one bar across
+body__sky$1 = [box(1.5, 0.12, 0.17, at=[(0, 0.27, 0.03), (0, 0.93, 0.03), (0, 1.27, 0.03), (0, 1.93, 0.03)]), box(0.16, 0.53, 0.17, at=[(-0.67, 0.6, 0.03), (0.67, 0.6, 0.03), (-0.67, 1.6, 0.03), (0.67, 1.6, 0.03)])] | rot(0, $2 * 21.5, 0) | move($2 * 2.275, 0, 3.375) | mat("foe")
+body__skybar$1 = [box(0.06, 0.56, 0.05, at=[(-0.2, 0.6, 0.07), (0.2, 0.6, 0.07), (-0.2, 1.6, 0.07), (0.2, 1.6, 0.07)])] | rot(0, $2 * 21.5, 0) | move($2 * 2.275, 0, 3.375) | mat("gun")
+#end
+body__crown = box(0.94, 0.78, 0.1, at=[(-0.83, -2.36, 3.695), (0.83, -2.36, 3.695), (-0.83, -1.4, 3.695), (0.83, -1.4, 3.695), (-0.83, -0.4, 3.695), (0.83, -0.4, 3.695), (-0.83, 0.6, 3.695), (0.83, 0.6, 3.695), (-0.83, 1.6, 3.695), (0.83, 1.6, 3.695), (-0.83, 2.56, 3.695), (0.83, 2.56, 3.695)]) | mat("foe")
+body__number = load("body#65-72,81")
+
+# ridge vent: slatted curb, overhanging cap, five cowls
+body__curb = box(0.8, 5.5, 0.16, at=(0, 0.2, 3.8)) | mat("gun")
+body__cap = box(0.98, 5.7, 0.07, at=(0, 0.2, 3.9)) | bevel(top_rim, 0.03) | mat("foe2")
+body__cowl = box(0.62, 0.66, 0.1, at=[(0, 2.4, 3.96), (0, 1.3, 3.96), (0, 0.2, 3.96), (0, -0.9, 3.96), (0, -2, 3.96)]) | mat("gun")
+body__cowltop = box(0.72, 0.3, 0.06, at=[(0, 2.4, 4.02), (0, 1.3, 4.02), (0, 0.2, 4.02), (0, -0.9, 4.02), (0, -2, 4.02)]) | mat("steel")
+
+# front wall: louvre bays and joints, stepped arch coping, framed gate with door rail
+body__wallF = load("body#4") | cut([box(0.86, 0.3, 1.1, at=[(-3.2, -3.66, 1.3), (3.2, -3.66, 1.3)]), box(0.03, 0.08, 1.2, at=[(-0.86, -3.66, 3.2), (0.86, -3.66, 3.2)])])
+body__bay = box(0.92, 0.05, 1.16, at=[(-3.2, -3.5, 1.3), (3.2, -3.5, 1.3)]) | mat("gun")
+body__blade = [box(0.86, 0.13, 0.05) | rot(-32, 0, 0) | move(-3.2 + 6.4 * (i % 2), -3.59, 0.88 + 0.21 * floor(i / 2)) for i in range(10)] | mat("darksteel")
+body__coping = arch(-0.12, 0.13, 0.2) | cut(box(9, 1, 2, at=(0, 0, 0.6))) | move(0, -3.46, 0) | mat("concrete2")
+body__header = load("body#82") | mat("concrete2")
+body__sign = load("body#84-112,119")
+body__jamb = box(0.24, 0.12, 2.42, at=[(-2.46, -3.63, 1.26), (2.46, -3.63, 1.26)]) | mat("concrete2")
+body__rail = [box(8.7, 0.18, 0.06, at=(0, -3.86, 2.55)), box(8.7, 0.05, 0.12, at=(0, -3.94, 2.5))] | mat("darksteel")
+body__bracket = box(0.1, 0.26, 0.2, at=[(-4.1, -3.78, 2.6), (-2.75, -3.78, 2.6), (2.75, -3.78, 2.6), (4.1, -3.78, 2.6)]) | mat("steel")
+body__track = box(8.7, 0.05, 0.04, at=[(0, -3.76, 0.11), (0, -3.88, 0.11)]) | mat("steel")
+body__flood = load("body#114-117,121-124")
+body__beacon = load("body#118,125")
+body__beaconbox = [box(0.2, 0.12, 0.05, at=[(-2, -3.78, 2.985), (2, -3.78, 2.985)])] | mat("gun")
+
+# lean-to workshops: walls with piers, seamed roofs with gutters
+body__shop = load("body#126-129")
+#each L,1,0.5 R,-1,-0.5
+body__pier$1 = box(0.1, 0.18, 1.12, at=[($2 * 4.47, $3 - 2.2, 0.66), ($2 * 4.47, $3 + 2.2, 0.66)]) | mat("concrete2")
+body__plinth$1 = box(0.08, 4.5, 0.14, at=($2 * 4.48, $3, 0.15)) | mat("concreteDark")
+body__seam$1 = box(0.7, 0.07, 0.06, at=[(0, -2.2, 0), (0, -1.65, 0), (0, -1.1, 0), (0, -0.55, 0), (0, 0, 0), (0, 0.55, 0), (0, 1.1, 0), (0, 1.65, 0), (0, 2.2, 0)]) | rot(0, $2 * 18.7, 0) | move($2 * 4.18, $3, 1.43) | mat("foe2")
+body__gutter$1 = box(0.1, 4.76, 0.1, at=($2 * 4.53, $3, 1.24)) | mat("darksteel")
+#end
+body__shopdoor = load("body#130-135,156-161")
+body__shopwin = load("body#136-155")
+body__plant = load("body#162-166")
+body__plantbase = box(0.5, 0.7, 0.08, at=(4.14, -2.6, 0.1)) | mat("darksteel")
+body__tanks = [cyl(0.16, 0.8, segs=10, at=[(-4.2, 2.5, 0.52), (-4.2, 2.9, 0.52)])] | mat("ochre")
+body__tankcap = [box(0.12, 0.12, 0.14, at=[(-4.2, 2.5, 0.98), (-4.2, 2.9, 0.98)]), box(0.05, 0.86, 0.06, at=(-4.35, 2.7, 0.7))] | mat("steel")
+
+# back wall: arch coping, piers, framed louvres, exhaust stack
+body__copingB = arch(-0.12, 0.13, 0.18) | cut(box(9, 1, 2, at=(0, 0, 0.6))) | move(0, 3.74, 0) | mat("concrete2")
+body__pierB = [box(0.22, 0.12, 2.3, at=[(-3.7, 3.89, 1.2), (3.75, 3.89, 1.2), (-2.2, 3.89, 1.2), (2.0, 3.89, 1.2)])] | mat("concrete2")
+body__backfit = load("body#170-182,184-194")
+body__sill = box(3.2, 0.18, 0.07, at=[(0, 3.91, 2.89), (0, 3.9, 2.42)]) | mat("concrete2")
+body__ladder = [box(0.05, 0.05, 2.5, at=[(3.52, 3.96, 1.35), (3.28, 3.96, 1.35)]), box(0.2, 0.035, 0.04, at=[(3.4, 3.96, 0.4), (3.4, 3.96, 0.8), (3.4, 3.96, 1.2), (3.4, 3.96, 1.6), (3.4, 3.96, 2.0), (3.4, 3.96, 2.4)])] | mat("steel")
+body__stack = [box(0.4, 0.3, 0.5, at=(0.9, 3.96, 0.5)), cyl(0.11, 2.4, segs=8, at=(0.9, 3.98, 1.95))] | mat("steel")
+# skylight glass comes late in the order: which windows are lit depends on it
+#each L,1 R,-1
+body__skyglass$1 = box(1.2, 0.56, 0.05, at=[(0, 0.6, 0.03), (0, 1.6, 0.03)]) | rot(0, $2 * 21.5, 0) | move($2 * 2.275, 0, 3.375) | mat("windowCold")
+#end
+body__stackring = [cyl(0.14, 0.07, segs=8, at=[(0.9, 3.98, 2.2), (0.9, 3.98, 3.12)]), box(0.24, 0.06, 0.3, at=(0.9, 4.11, 0.5))] | mat("darksteel")
+
+# inside: lamps, stores and the parked jet
+body__inside = load("body#206-216,227-251")
+body__drum = cyl(0.15, 0.5, segs=10, at=(1.9, -2.5, 0.38)) | mat("foeMark")
+body__drum2 = cyl(0.15, 0.5, segs=10, at=(1.95, -2.15, 0.38)) | mat("ochre")
+
+# door leaves: dark core in a frame, six plates, stiffeners, window slot, hazard foot
+#each door,1 doorR,-1
+$1__core = box(2.27, 0.08, 2.38, at=($2 * 1.155, -3.78, 1.25)) | mat("foeDark")
+$1__frame = [box(2.27, 0.14, 0.12, at=[($2 * 1.155, -3.82, 0.12), ($2 * 1.155, -3.82, 2.38)]), box(0.12, 0.14, 2.13, at=[($2 * 0.08, -3.82, 1.25), ($2 * 2.23, -3.82, 1.25)])] | mat("foe2")
+$1__plate = box(0.62, 0.08, 0.5, at=[($2 * 0.5, -3.84, 0.68), ($2 * 1.155, -3.84, 0.68), ($2 * 1.81, -3.84, 0.68), ($2 * 0.5, -3.84, 1.58), ($2 * 1.155, -3.84, 1.58), ($2 * 1.81, -3.84, 1.58)]) | mat("foe")
+$1__stiff = box(0.09, 0.1, 2.2, at=[($2 * 0.828, -3.86, 1.25), ($2 * 1.482, -3.86, 1.25)]) | mat("foe2")
+$1__beam = box(2.1, 0.08, 0.1, at=($2 * 1.155, -3.87, 1.79)) | mat("foe2")
+$1__slot = [box(2.06, 0.06, 0.06, at=[($2 * 1.155, -3.86, 1.88), ($2 * 1.155, -3.86, 2.1)]), box(2.06, 0.04, 0.12, at=($2 * 1.155, -3.84, 2.24))] | mat("gun")
+$1__win = load("$1#17-19")
+$1__foot = load("$1#7-15")
+$1__red = load("$1#16")
+$1__roller = [box(0.2, 0.06, 0.2, at=[($2 * 0.5, -3.985, 2.44), ($2 * 1.81, -3.985, 2.44)])] | mat("steel")
+$1__lock = [box(0.07, 0.06, 0.6, at=($2 * 0.2, -3.92, 1.2)), box(0.1, 0.05, 0.08, at=($2 * 0.29, -3.93, 1.2))] | mat("steel")
+#end
+door__wicket = [box(0.05, 0.05, 0.82, at=[(0.93, -3.9, 0.72), (1.38, -3.9, 0.72)]), box(0.5, 0.05, 0.05, at=(1.155, -3.9, 1.13)), box(0.05, 0.06, 0.12, at=(1.3, -3.9, 0.72))] | mat("steel")
+
+# loose roof panels: frame with three plates
+roofP__tray = box(0.88, 1.88, 0.07, at=[(-0.95, -0.6, 3.76), (0.95, -0.6, 3.76)]) | mat("foeDark")
+roofP__plate = [box(0.84, 0.56, 0.09, at=[(-0.95, -1.22, 3.79), (-0.95, -0.6, 3.79), (-0.95, 0.02, 3.79), (0.95, -1.22, 3.79), (0.95, -0.6, 3.79), (0.95, 0.02, 3.79)])] | mat("foe2")

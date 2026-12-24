@@ -1,0 +1,101 @@
+# LAUNCH SITE. Panelled apron with service niches, split flame bucket, gantry with railed decks, lift and umbilicals, missile built from separate skin sections.
+def ring(a, b, u, v, n=16) = revolve([(a, u), (b, u), (b, v), (a, v), (a, u)], segs=n)
+def deckrail(z) = [box(1.36, 0.04, 0.04, at=[(0, -0.66, z + 0.3), (0, 0.66, z + 0.3), (0, 0.66, z + 0.16)]), box(0.04, 1.36, 0.04, at=[(-0.66, 0, z + 0.3), (-0.66, 0, z + 0.16)]), box(0.04, 0.04, 0.3, at=[(-0.66, -0.66, z + 0.15), (0.66, -0.66, z + 0.15), (-0.66, 0.66, z + 0.15), (0.66, 0.66, z + 0.15), (0, 0.66, z + 0.15)])]
+
+# apron: joints and niches in the outer walls, coping stones
+body__apron = load("body#0-2")
+body__frame = [box(0.08, 1.14, 0.46, at=[(-2.99, -1.9, 0.44), (-2.99, -0.3, 0.44), (-2.99, 1.3, 0.44), (2.99, -1.9, 0.44), (2.99, -0.3, 0.44), (2.99, 1.3, 0.44)]), box(1.14, 0.08, 0.46, at=[(-1.7, 2.99, 0.44), (0, 2.99, 0.44), (1.7, 2.99, 0.44)]), box(0.84, 0.08, 0.46, at=[(-2.3, -2.99, 0.44), (-1.1, -2.99, 0.44), (2.1, -2.99, 0.44)])] | mat("gun")
+body__bars = [box(0.05, 1.04, 0.05, at=[(-3.01, -1.9, 0.34), (-3.01, -0.3, 0.34), (-3.01, 1.3, 0.34), (3.01, -1.9, 0.34), (3.01, -0.3, 0.34), (3.01, 1.3, 0.34), (-3.01, -1.9, 0.5), (-3.01, -0.3, 0.5), (-3.01, 1.3, 0.5), (3.01, -1.9, 0.5), (3.01, -0.3, 0.5), (3.01, 1.3, 0.5)]), box(0.74, 0.05, 0.05, at=[(-2.3, -3.01, 0.34), (-1.1, -3.01, 0.34), (2.1, -3.01, 0.34), (-2.3, -3.01, 0.5), (-1.1, -3.01, 0.5), (2.1, -3.01, 0.5)])] | mat("steel")
+body__cope = [box(0.28, 6, 0.18, at=[(-2.86, 0, 0.94), (2.86, 0, 0.94)]), box(5.5, 0.28, 0.18, at=(0, 2.86, 0.94)), box(2.3, 0.28, 0.18, at=(-1.57, -2.86, 0.94)), box(1.5, 0.28, 0.18, at=(1.98, -2.86, 0.94))] | bevel(top_rim, 0.04) | mat("concrete")
+body__deck = load("body#5-8") | cut([box(0.03, 6, 0.04, at=[(-1.75, 0, 0.9), (2.0, 0, 0.9)]), box(6, 0.03, 0.04, at=[(0, -1.5, 0.9), (0, 1.95, 0.9)])])
+body__edge = load("body#9-11")
+# flame bucket: split wedge of heat-stained plates, water pipes on the trench walls
+body__floor = load("body#3")
+body__bucket = extrude2d([(0.5, 0.1), (-1.5, 0.1), (-1.2, 0.2), (-0.5, 0.34), (0.1, 0.62), (0.5, 0.86)], -0.72, 0.72) | rot(90, 0, 90) | move(0.4, 0, 0) | cut(box(1.6, 0.04, 0.3, at=[(0.4, -0.9, 0.35), (0.4, -0.4, 0.5), (0.4, 0.05, 0.7)])) | mat("heat")
+body__ridge = extrude2d([(0.5, 0.1), (-1.8, 0.1), (-1.5, 0.24), (-0.5, 0.52), (0.1, 0.8), (0.5, 0.9)], -0.07, 0.07) | rot(90, 0, 90) | move(0.4, 0, 0) | mat("darksteel")
+body__water = [cyl(0.05, 2.2, segs=6, axis=y, at=[(-0.27, -1.75, 0.6), (1.07, -1.75, 0.6)]), box(0.1, 0.08, 0.16, at=[(-0.27, -2.6, 0.58), (-0.27, -1.6, 0.58), (1.07, -2.6, 0.58), (1.07, -1.6, 0.58)])] | mat("copper")
+body__track = box(0.12, 1.4, 0.05, at=[(0.05, -2.3, 0.14), (0.75, -2.3, 0.14)]) | mat("gun")
+
+# launch table: beams, ring with lugs, hold-down clamps with red jaws
+body__beam = load("body#12-14")
+body__beam2 = box(1.6, 0.2, 0.16, at=(0.4, 0.15, 1.02)) | mat("foe2")
+body__tablering = ring(0.38, 0.58, 1.06, 1.19) | move(0.4, -0.4, 0) | mat("darksteel")
+body__clamp = load("body#16-19")
+body__jaw = [box(0.12, 0.16, 0.1, at=(0, -0.48, 1.36)) | rot(0, 0, 45 + i * 90) for i in range(4)] | move(0.4, -0.4, 0) | mat("foeMark")
+body__ram = [box(0.07, 0.07, 0.36, at=(0, 0, 0)) | rot(-34, 0, 0) | move(0, -0.7, 1.15) | rot(0, 0, 45 + i * 90) for i in range(4)] | move(0.4, -0.4, 0) | mat("steel")
+
+# gantry: lattice of the base, stepped foot, railed decks, lift car on its rail, winch house, jib
+_post = extrude2d([(0.56, 1.0), (0.71, 1.0), (0.64, 5.8), (0.5, 5.8)], -0.075, 0.075) | rot(90, 0, 0)
+body__lattice = [_post | rot(0, 0, 45 + i * 90) for i in range(4)] | move(-1.6, 0.6, 0) | mat("foe")
+body__cross = [box(0.84, 0.07, 0.09, at=[(0, -0.44, 2.95), (0, 0.44, 2.95), (0, -0.42, 4.9), (0, 0.42, 4.9)]), box(0.07, 0.84, 0.09, at=[(-0.44, 0, 2.95), (0.44, 0, 2.95), (-0.42, 0, 4.9), (0.42, 0, 4.9)])] | move(-1.6, 0.6, 0) | mat("foe")
+#each F,0 E,90 K,180 R,270
+body__brace$1 = [box(1.18, 0.05, 0.075, at=(0, 0, 0)) | rot(0, 45 - 90 * (i % 2), 0) | move(0, -0.45 + i * 0.008, 1.55 + i * 0.95) for i in range(5)] | rot(0, 0, $2) | move(-1.6, 0.6, 0) | mat("foe")
+#end
+body__shaft = box(0.5, 0.5, 4.7, at=(-1.6, 0.6, 3.45)) | mat("foeDark")
+body__foot = box(1.56, 1.56, 0.26, at=(-1.6, 0.6, 0.97)) | bevel(top_rim, 0.08) | mat("concreteDark")
+body__plate = box(1.4, 1.4, 0.07, at=[(-1.6, 0.6, 2.06), (-1.6, 0.6, 3.98)]) | mat("foe2")
+body__red = [box(1.42, 0.06, 0.13, at=[(-1.6, -0.1, 2.08), (-1.6, -0.1, 4.0)]), box(0.06, 1.42, 0.13, at=[(-2.3, 0.6, 2.08), (-2.3, 0.6, 4.0)])] | mat("foeMark")
+body__rail1 = deckrail(2.1) | move(-1.6, 0.6, 0) | mat("steel")
+body__rail2 = deckrail(4.02) | move(-1.6, 0.6, 0) | mat("steel")
+body__liftrail = box(0.06, 0.05, 4.3, at=[(-1.75, 1.14, 3.5), (-1.45, 1.14, 3.5)]) | mat("darksteel")
+body__lift = box(0.5, 0.3, 0.6, at=(-1.6, 1.24, 2.95)) | bevel(sharp, 0.04) | mat("foeMark")
+body__liftlamp = box(0.3, 0.03, 0.14, at=(-1.6, 1.4, 3.05)) | mat("lampWarm")
+body__riser = [cyl(0.045, 4.5, segs=6, at=[(-2.12, 0.3, 3.4), (-2.12, 0.42, 3.4), (-2.12, 0.54, 3.4)])] | mat("copper")
+body__riserclip = box(0.12, 0.44, 0.06, at=[(-2.12, 0.42, 1.7), (-2.12, 0.42, 2.9), (-2.12, 0.42, 3.6), (-2.12, 0.42, 5.0)]) | mat("steel")
+body__house = [box(1.24, 1.24, 0.12, at=(-1.6, 0.6, 5.84)), box(1.0, 1.0, 0.3, at=(-1.6, 0.6, 5.98)) | bevel(vertical, 0.08)] | mat("foe2")
+body__houseband = box(1.27, 1.27, 0.08, at=(-1.6, 0.6, 5.84)) | bevel(vertical, 0.03) | mat("foeMark")
+body__roof = box(1.12, 1.12, 0.06, at=(-1.6, 0.6, 6.15)) | bevel(sharp, 0.02) | mat("foe")
+body__winch = [cyl(0.13, 0.3, segs=10, axis=x, at=(-1.75, 0.85, 6.24)), box(0.05, 0.24, 0.2, at=[(-1.93, 0.85, 6.24), (-1.57, 0.85, 6.24)])] | mat("steel")
+body__jib = [box(1.95, 0.06, 0.07, at=[(-0.72, -0.08, 6.21), (-0.72, 0.08, 6.21)]), box(1.95, 0.05, 0.05, at=(-0.72, 0, 6.33)), box(0.05, 0.2, 0.16, at=[(-1.62 + i * 0.3, 0, 6.26) for i in range(6)])] | move(1.6, 0, 0) | rot(0, 0, -22.4) | move(-1.6, 0.6, 0) | mat("foe")
+body__hook = [box(0.05, 0.05, 0.5, at=(0.04, -0.09, 5.92)), box(0.12, 0.12, 0.12, at=(0.04, -0.09, 5.62))] | mat("steel")
+body__pulley = box(0.16, 0.16, 0.14, at=(0.04, -0.09, 6.21)) | mat("foeMark")
+body__glow = load("body#28,29,31,32")
+
+# control room: windows under a visor, stepped roof
+body__room = load("body#33") | cut(box(2, 2, 0.03, at=(-2.05, -1.7, 1.12)))
+body__roomin = box(1.2, 0.9, 0.6, at=(-2.05, -1.7, 1.16)) | mat("foeDark")
+body__roomroof = [box(1.42, 1.12, 0.08, at=(-2.05, -1.7, 1.58)) | bevel(sharp, 0.025), box(1.1, 0.8, 0.06, at=(-2.05, -1.7, 1.63))] | mat("foe2")
+body__roomwin = load("body#35-39,46")
+body__visor = [box(0.92, 0.14, 0.04, at=(-2.12, -2.26, 1.44)), box(0.14, 0.72, 0.04, at=(-1.36, -1.7, 1.44))] | mat("darksteel")
+body__roomred = box(0.28, 0.82, 0.05, at=(-1.7, -1.7, 1.665)) | mat("foeMark")
+body__roomair = [box(0.4, 0.4, 0.13, at=(-2.28, -1.62, 1.7)) | bevel(top_rim, 0.03)] | mat("steel")
+body__roomfan = cyl(0.14, 0.03, segs=10, at=(-2.28, -1.62, 1.775)) | mat("gun")
+
+# propellant tanks: straps, saddles, end valves, manifold
+body__tanks = load("body#47,48,51,52")
+body__strap = [cyl(0.335, 0.05, segs=10, axis=x, at=[(1.2, 2.2, 1.25), (2.05, 2.2, 1.25), (1.2, 1.5, 1.25), (2.05, 1.5, 1.25)])] | mat("darksteel")
+_saddle = extrude2d([(-0.32, 0), (0.32, 0), (0.28, 0.32), (0.16, 0.2), (-0.16, 0.2), (-0.28, 0.32)], -0.07, 0.07) | rot(90, 0, 90) | mat("foe2")
+body__saddles = union([_saddle | move(1.2, 2.2, 0.86), _saddle | move(2.05, 2.2, 0.86), _saddle | move(1.2, 1.5, 0.86), _saddle | move(2.05, 1.5, 0.86)]) | mat("foe2")
+body__valve = [cyl(0.06, 0.24, segs=6, axis=x, at=[(0.76, 2.2, 1.25), (0.76, 1.5, 1.25)]), box(0.08, 0.8, 0.08, at=(0.68, 1.85, 1.25)), box(0.08, 0.08, 0.35, at=(0.68, 1.5, 1.08)), cyl(0.05, 0.16, segs=6, at=[(1.62, 2.2, 1.6), (1.62, 1.5, 1.6)])] | mat("copper")
+body__wheel = [cyl(0.1, 0.035, segs=10, axis=x, at=[(0.6, 1.85, 1.25)]), cyl(0.08, 0.035, segs=8, at=[(1.62, 2.2, 1.69), (1.62, 1.5, 1.69)])] | mat("foeMark")
+body__feed = load("body#54")
+# lamp, generator set with louvres, console
+body__post = load("body#55-57")
+body__set = box(0.72, 0.52, 0.4, at=(2.2, -0.4, 1.1)) | bevel(top_rim, 0.05) | cut(box(0.44, 0.1, 0.2, at=(2.2, -0.68, 1.1))) | mat("green")
+body__setgrill = [box(0.44, 0.03, 0.2, at=(2.2, -0.62, 1.1)), box(0.42, 0.05, 0.03, at=[(2.2, -0.645, 1.05), (2.2, -0.645, 1.12)]), cyl(0.05, 0.2, segs=8, at=(2.42, -0.28, 1.36))] | mat("darksteel")
+body__console = load("body#59")
+body__consolelamp = load("body#60")
+body__cable = [box(0.06, 0.4, 0.05, at=(2.2, -0.85, 0.9)), box(0.7, 0.06, 0.05, at=(1.7, -1.2, 0.9)), box(0.06, 0.8, 0.05, at=(1.4, -0.8, 0.9))] | mat("rubber")
+
+# swing arms: twin beams with struts, shoe that follows the missile, hose underneath
+#each A,2.5,0.1,0.42 B,4.4,0.13,0.34
+arms__beam$1 = [box(1.36, 0.06, 0.09, at=[(0.8, -0.11, $3), (0.8, 0.11, $3), (0.8, -0.11, -$3), (0.8, 0.11, -$3)]), box(0.05, 0.24, 0.24, at=[(0.2, 0, 0), (0.55, 0, 0), (0.9, 0, 0), (1.25, 0, 0)])] | rot(0, 0, -26) | move(-1.6, 0.6, $2) | mat("foe")
+arms__red$1 = box(0.24, 0.3, 0.3, at=(0.98, 0, 0)) | rot(0, 0, -26) | move(-1.6, 0.6, $2) | mat("foeMark")
+arms__shoe$1 = ring($4 + 0.02, $4 + 0.15, -0.15, 0.15) | intersect(box(0.5, 0.62, 1, at=(-0.45, 0, 0))) | rot(0, 0, -26) | move(0.4, -0.4, $2) | mat("foeDark")
+arms__head$1 = box(0.24, 0.34, 0.22, at=(1.58, 0, 0)) | rot(0, 0, -26) | move(-1.6, 0.6, $2) | mat("steel")
+arms__hose$1 = tube([(0.3, -0.03, -0.12), (0.7, 0, -0.3), (1.2, 0, -0.32), (1.58, 0, -0.1)], r=0.045) | rot(0, 0, -26) | move(-1.6, 0.6, $2) | mat("rubber")
+#end
+
+# missile: bell, skin sections with dark joints, roll marks, stage joint, split fairing
+rocket__bell = revolve([(0.2, 1.12), (0.27, 1.12), (0.3, 1.18), (0.22, 1.32), (0.16, 1.32), (0.2, 1.12)], segs=12) | move(0.4, -0.4, 0) | mat("heat")
+rocket__core = [cyl(0.385, 2.24, segs=10, at=(0, 0, 2.42)), cyl(0.31, 1.3, segs=10, at=(0, 0, 4.1))] | move(0.4, -0.4, 0) | mat("gun")
+rocket__skin = [cyl(0.42, 0.56, segs=16, at=(0, 0, 1.960)), cyl(0.42, 0.61, segs=16, at=(0, 0, 2.575)), cyl(0.42, 0.32, segs=16, at=(0, 0, 3.300)), cyl(0.34, 0.68, segs=16, at=(0, 0, 4.140))] | move(0.4, -0.4, 0) | mat("stripe")
+rocket__skirt = revolve([(0.3, 1.28), (0.44, 1.28), (0.44, 1.42), (0.43, 1.65), (0.3, 1.65), (0.3, 1.28)], segs=16) | move(0.4, -0.4, 0) | mat("foe2")
+rocket__band = [cyl(0.434, 0.20, segs=16, at=(0, 0, 3.010)), cyl(0.354, 0.20, segs=16, at=(0, 0, 4.600))] | move(0.4, -0.4, 0) | mat("foeMark")
+rocket__roll = [(ring(0.35, 0.427, 2.29, 2.86) | intersect(box(1, 1, 3, at=(0.5, 0.5, 2.5)))), (ring(0.35, 0.427, 2.29, 2.86) | intersect(box(1, 1, 3, at=(-0.5, -0.5, 2.5)))), (ring(0.28, 0.347, 4.0, 4.3) | intersect(box(1, 1, 3, at=(0.5, -0.5, 4))))] | move(0.4, -0.4, 0) | mat("gun")
+rocket__stage = revolve([(0.2, 3.5), (0.425, 3.5), (0.425, 3.56), (0.345, 3.78), (0.2, 3.78), (0.2, 3.5)], segs=16) | move(0.4, -0.4, 0) | mat("foe2")
+rocket__fairing = revolve([(0, 4.72), (0.345, 4.72), (0.345, 4.8), (0.3, 5.02), (0.17, 5.36), (0, 5.36)], segs=16) | cut(box(0.03, 0.9, 0.7, at=(0, 0, 5.1)) | cut(cyl(0.2, 2, segs=8, at=(0, 0, 5)))) | move(0.4, -0.4, 0) | mat("foe")
+rocket__nose = revolve([(0, 5.36), (0.175, 5.36), (0.12, 5.52), (0.05, 5.68), (0.02, 5.76), (0, 5.76)], segs=12) | move(0.4, -0.4, 0) | mat("foeMark")
+rocket__fin = [extrude2d([(0.36, 1.3), (0.73, 1.22), (0.73, 1.58), (0.45, 2.16), (0.36, 2.2)], -0.032, 0.032) | rot(90, 0, 0) | rot(0, 0, 45 + i * 90) for i in range(4)] | move(0.4, -0.4, 0) | mat("foe2")
+rocket__fintip = [box(0.07, 0.09, 0.4, at=(0.72, 0, 1.42)) | rot(0, 0, 45 + i * 90) for i in range(4)] | move(0.4, -0.4, 0) | mat("foeMark")
+rocket__race = [box(0.1, 0.1, 1.74, at=(0, -0.43, 2.5)), box(0.07, 0.08, 0.8, at=(0, -0.35, 4.15)), box(0.15, 0.13, 0.12, at=[(0, -0.42, 1.72), (0, -0.42, 3.3)])] | rot(0, 0, 26) | move(0.4, -0.4, 0) | mat("foeDark")

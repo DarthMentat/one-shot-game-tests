@@ -1,0 +1,53 @@
+# DOME REACTOR. Eight lapped armour petals over a glowing vessel, ribs and piers that carry them, shrouded coolers with real throats, deep door bays.
+def oct(r, q) = [(r, -q), (r, q), (q, r), (-q, r), (-r, q), (-r, -q), (-q, -r), (q, -r)]
+
+body__base = [box(1.98, 0.48, 0.4, at=[(1.92, -4.26, 0.2), (-1.92, -4.26, 0.2)]) | rot(0, 0, i * 90) for i in range(4)] | mat("concreteDark")
+body__corner = [extrude2d([(4.5, -2.9), (4.5, -3.6), (3.6, -4.5), (2.9, -4.5)], 0, 0.4) | rot(0, 0, i * 90) for i in range(4)] | mat("concreteDark")
+body__slab = [box(1.98, 0.6, 0.72, at=[(1.94, -3.8, 1.74), (-1.94, -3.8, 1.74)]) | rot(0, 0, i * 90) for i in range(4)] | mat("concrete2")
+body__drum = revolve([(3.8, 2.06), (3.66, 2.78), (3.05, 2.78), (3.8, 2.06)], segs=8) | rot(0, 0, 22.5) | mat("concrete2")
+body__pier = [box(1.9, 0.3, 1.7, at=(0, -2.98, 3.56)) | rot(0, 0, 22.5 + i * 45) for i in range(8)] | mat("foe2")
+body__deck = revolve([(2.95, 4.6), (3.5, 4.38), (3.54, 4.6), (2.95, 4.6)], segs=16) | mat("darksteel")
+# dome: deep channels with the light of the vessel, petals in three lapped rows, a rib from each pipe head to the crown
+body__glow = [extrude2d([(2.82, 2.8), (2.94, 2.8), (3.02, 4.5), (2.88, 5.46), (2.34, 6.45), (1.42, 7.28), (1.34, 7.2), (2.24, 6.38), (2.76, 5.42), (2.9, 4.5)], -0.105, 0.105) | rot(90, 0, i * 45) for i in range(8)] | mat("signCold")
+body__plate = revolve([(3.24, 4.55), (3.1, 5.5), (2.99, 5.5), (2.46, 6.54), (2.36, 6.5), (1.5, 7.32), (1.4, 7.2), (3.24, 4.55)], segs=16) | cut([box(9, 0.28, 4, at=(0, 0, 6.0)) | rot(0, 0, i * 45) for i in range(4)]) | mat("steel")
+body__rib = [extrude2d([(3.06, 5.3), (3.24, 5.4), (2.6, 6.65), (1.5, 7.54), (1.5, 7.3), (2.3, 6.5)], -0.12, 0.12) | rot(90, 0, 22.5 + i * 45) for i in range(8)] | mat("foe")
+# crown
+body__crown = revolve([(0.62, 7.25), (1.46, 7.25), (1.5, 7.5), (1.36, 7.72), (1.0, 7.8), (0.92, 8.2), (0.98, 8.42), (0.66, 8.42), (0.62, 7.25)], segs=12) | mat("foe")
+body__crownmark = revolve([(1.57, 7.42), (1.57, 7.58), (1.38, 7.52), (1.57, 7.42)], segs=12) | mat("foeMark")
+body__fins = [box(0.18, 0.5, 0.6, at=(0, -1.12, 7.96)) | rot(0, 0, 22.5 + i * 45) for i in range(8)] | mat("steel")
+body__eye = cyl(0.66, 0.2, segs=8, at=(0, 0, 8.14)) | mat("signCold")
+body__grate = [box(1.4, 0.12, 0.1, at=(0, 0, 8.32)), box(0.12, 1.4, 0.1, at=(0, 0, 8.32))] | mat("darksteel")
+body__mast = load("body#37,38")
+
+#each 1,0 2,90 3,180 4,270
+# cooler: concrete bell, steel shroud with a flared lip and a dark throat, the two primary loops, side blocks with lit windows
+body__bell$1 = cone(0.99, 0.86, 1.98, segs=8) | align_z0(0.5) | move(0, -3.6, 0) | rot(0, 0, $2) | mat("concrete")
+body__shroud$1 = revolve([(0.7, 2.44), (0.99, 2.44), (0.84, 2.76), (0.86, 3.4), (1.0, 3.74), (0.8, 3.74), (0.7, 2.44)], segs=8) | move(0, -3.6, 0) | rot(0, 0, $2) | mat("foe")
+body__band$1 = revolve([(0.94, 2.94), (0.95, 3.14), (0.8, 3.04), (0.94, 2.94)], segs=8) | move(0, -3.6, 0) | rot(0, 0, $2) | mat("foeMark")
+body__throat$1 = cyl(0.78, 0.06, segs=6, at=(0, -3.6, 3.13)) | rot(0, 0, $2) | mat("gun")
+body__strut$1 = box(1.6, 0.12, 0.12, at=(0, -3.6, 3.42)) | rot(0, 0, $2) | mat("darksteel")
+body__loopa$1 = tube([(1.3, -3.8, 1.9), (1.3, -3.74, 3.5), (1.05, -3.06, 5.2), (0.86, -2.6, 5.9)], r=0.25, segs=6) | rot(0, 0, $2) | mat("steel")
+body__loopb$1 = tube([(-1.3, -3.8, 1.9), (-1.3, -3.74, 3.5), (-1.05, -3.06, 5.2), (-0.86, -2.6, 5.9)], r=0.25, segs=6) | rot(0, 0, $2) | mat("copper")
+body__knee$1 = box(0.6, 0.62, 0.2, at=[(1.3, -3.74, 3.4), (-1.3, -3.74, 3.4)]) | rot(0, 0, $2) | mat("darksteel")
+body__block$1 = box(1.98, 0.54, 0.98, at=[(1.98, -4.06, 0.93), (-1.98, -4.06, 0.93)]) | rot(0, 0, $2) | mat("foe")
+body__vent$1 = [box(0.9, 0.42, 0.12, at=(2.2, -4.0, 1.6)), box(0.9, 0.42, 0.12, at=(-2.2, -4.0, 1.6))] | rot(0, 0, $2) | mat("steel")
+body__win$1 = box(0.3, 0.06, 0.28, at=[(1.9, -4.34, 1.16), (2.35, -4.34, 1.16), (-1.9, -4.34, 1.16), (-2.35, -4.34, 1.16)]) | rot(0, 0, $2) | mat("window")
+fan$1__blade = [box(0.62, 0.34, 0.05, at=(0.42, 0, 0)) | rot(26, 0, 0) | rot(0, 0, i * 90) for i in range(4)] | move(0, -3.6, 3.62) | rot(0, 0, $2) | mat("steel")
+fan$1__hub = cyl(0.18, 0.24, segs=6, at=(0, -3.6, 3.64)) | rot(0, 0, $2) | mat("foeMark")
+#end
+
+#each 1,45 2,135 3,225 4,315
+# gate block: stepped armour round a deep door bay, light in the seam above
+body__gate$1 = [box(0.64, 1.1, 1.72, at=(-1.03, -4.72, 1.2)), box(0.64, 1.1, 1.72, at=(1.03, -4.72, 1.2)), box(1.44, 1.0, 0.6, at=(0, -4.72, 1.75))] | rot(0, 0, $2) | mat("foe")
+body__bay$1 = box(1.46, 0.1, 1.1, at=(0, -4.9, 0.93)) | rot(0, 0, $2) | mat("gun")
+body__shut$1 = box(1.42, 0.08, 0.24, at=[(0, -4.98, 0.58), (0, -4.98, 0.9), (0, -4.98, 1.22)]) | rot(0, 0, $2) | mat("steel")
+body__hood$1 = box(0.2, 0.26, 1.04, at=[(-0.82, -5.28, 0.92), (0.82, -5.28, 0.92)]) | rot(0, 0, $2) | mat("darksteel")
+body__line$1 = box(2.74, 0.14, 0.22, at=(0, -5.24, 1.76)) | rot(0, 0, $2) | mat("foeMark")
+body__up$1 = box(1.98, 0.98, 0.9, at=(0, -4.38, 2.3)) | rot(0, 0, $2) | mat("foe2")
+body__top$1 = box(1.7, 1.0, 0.12, at=(0, -4.36, 2.8)) | rot(0, 0, $2) | mat("rubber")
+body__seam$1 = box(1.6, 0.1, 0.16, at=(0, -4.9, 2.36)) | rot(0, 0, $2) | mat("signCold")
+#end
+#each 2,135 3,225 4,315
+body__louvre$1 = box(1.5, 0.14, 0.12, at=[(0, -4.0, 2.9), (0, -4.3, 2.9), (0, -4.6, 2.9)]) | rot(0, 0, $2) | mat("steel")
+#end
+body__flood = load("body#136-139,149,164,179")

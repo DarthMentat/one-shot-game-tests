@@ -1,0 +1,59 @@
+# ARMOURED TRAIN, LOCOMOTIVE. Nose at -y. Same masses as the base; recessed grilles and fan well, armour segments with dark gaps, hollow exhausts.
+# One car is 1.1 wide = about 35 texels in the game: large calm roof faces, few and deep recesses, bands and frames at least two texels wide.
+def b(x, y, z, sx, sy, sz) = box(sx, sy, sz, at=(x, y, z))
+def bx(x, y, z, sx, sy, sz, w=0.02) = box(sx, sy, sz) | bevel(all, w) | move(x, y, z)
+def pl(x, y, z, sx, sy, sz, w=0.02) = box(sx, sy, sz) | bevel(vertical, w * 1.6) | bevel(top_rim, w) | move(x, y, z)
+def lid(x, y, z, r) = cyl(r, 0.06, segs=8) | bevel(top_rim, r * 0.22) | move(x, y, z)
+def slat(x, y, z, sx, a=35, d=0.1) = box(sx, d, 0.024) | rot(a, 0, 0) | move(x, y, z)
+def prof(pts, x0, x1) = extrude2d(pts, x0, x1) | rot(90, 0, 90)
+
+# ---- rail frame, the same in all four cars: slab, headstocks with buffers, bogies, air tanks (low and mostly in shadow: kept simple)
+body__slab = load("body#0,1,28")
+body__run = load("body#2,15")
+body__buffer = load("body#3,4,16,17")
+body__headstock = [b(0, -2.5, 0.375, 1.0, 0.09, 0.19), b(0, 2.5, 0.375, 1.0, 0.09, 0.19)] | mat("foeDark")
+#each A,-1.75 B,1.75
+body__wheel$1 = [cyl(0.19, 0.1, segs=8, axis=x, at=(0.37, $2 - 0.34, 0.19)), cyl(0.19, 0.1, segs=8, axis=x, at=(0.37, $2 + 0.34, 0.19))] | mirror(x) | mat("darksteel")
+body__bogie$1 = prof([($2 - 0.62, 0.27), ($2 - 0.52, 0.37), ($2 + 0.52, 0.37), ($2 + 0.62, 0.27), ($2 + 0.5, 0.25), ($2 + 0.2, 0.28), ($2 + 0.14, 0.15), ($2 - 0.14, 0.15), ($2 - 0.2, 0.28), ($2 - 0.5, 0.25)], 0.43, 0.49) | mirror(x) | mat("foe2")
+body__axlebox$1 = [b(0.485, $2 - 0.34, 0.215, 0.07, 0.19, 0.17), b(0.485, $2 + 0.34, 0.215, 0.07, 0.19, 0.17)] | mirror(x) | mat("foeDark")
+body__axlecap$1 = [b(0.525, $2 - 0.34, 0.22, 0.05, 0.1, 0.1), b(0.525, $2 + 0.34, 0.22, 0.05, 0.1, 0.1)] | mirror(x) | mat("foeMark")
+#end
+body__airtank = cyl(0.075, 1.1, segs=6, axis=y, at=(0.44, 0, 0.27)) | mirror(x) | mat("darksteel")
+
+# ---- hull in three armour segments over a dark core
+_wells = [b(0, 1.9, 1.0, 0.46, 0.44, 0.18), b(0, 0.3, 1.0, 0.46, 0.44, 0.18), cyl(0.26, 0.2, segs=12, at=(0, 1.36, 1.0))]
+body__hull = load("body#29") | cut([box(3, 0.036, 3, at=(0, -1.52, 0)), box(3, 0.036, 3, at=(0, 0.66, 0)), box(3, 0.001, 3, at=(0, 2.4, 0))]) | cut(_wells)
+body__core = load("body#29") | move(0, 0, -0.72) | scale(0.95, 0.985, 0.93) | move(0, 0, 0.72) | cut(_wells) | mat("foeDark")
+body__wellfloor = [b(0, 1.9, 0.92, 0.5, 0.48, 0.03), b(0, 0.3, 0.92, 0.5, 0.48, 0.03), cyl(0.28, 0.03, segs=12, at=(0, 1.36, 0.92))] | mat("gun")
+body__hoop = load("body#36,37") | mat("foeMark")
+# ---- roof: two deep grilles, fan ring with a guard, exhaust plinth
+body__frame = [pl(0, 1.9, 1.01, 0.62, 0.56, 0.08) | cut(b(0, 1.9, 1.0, 0.46, 0.42, 0.3)), pl(0, 0.3, 1.01, 0.62, 0.56, 0.08) | cut(b(0, 0.3, 1.0, 0.46, 0.42, 0.3))] | mat("foe")
+body__slats = [slat(0, 1.77 + i * 0.13, 0.99, 0.47, 38, 0.11) for i in range(3)] + [slat(0, 0.17 + i * 0.13, 0.99, 0.47, 38, 0.11) for i in range(3)] | mat("foeDark")
+body__fanring = revolve([(0.25, 0.97), (0.33, 0.97), (0.33, 1.05), (0.3, 1.09), (0.25, 1.08), (0.25, 0.97)], segs=12) | move(0, 1.36, 0) | mat("foe")
+body__guard = [b(0, 1.36, 1.105, 0.6, 0.035, 0.025), b(0, 1.36, 1.105, 0.035, 0.6, 0.025)] | mat("darksteel")
+body__plinth = [pl(0, 0.86, 1.02, 0.54, 0.34, 0.11, 0.03)] | mat("foe")
+body__stack = revolve([(0, 1.05), (0.065, 1.05), (0.085, 1.24), (0.05, 1.24), (0.045, 1.14), (0, 1.14)], segs=8) | move(0.13, 0.86, 0) | mirror(x) | mat("heat")
+# ---- flanks: ribs, running board, two access doors
+body__rib = load("body#60-65,68-73")
+body__board = [b(0.515, 1.1, 0.53, 0.085, 2.14, 0.05)] | mirror(x) | mat("foe2")
+body__door = b(0.505, -0.02, 0.68, 0.05, 0.3, 0.26) | mirror(x) | mat("foe2")
+# ---- cab: stepped roof plate with hatch, armoured window frames
+body__cab = load("body#30")
+body__cabroof = [pl(0, -0.92, 1.155, 0.6, 0.58, 0.05)] | mat("foe")
+body__cabhatch = lid(0, -0.86, 1.2, 0.12) | mat("foe2")
+body__window = load("body#31-35") | move(0, 0.9, 0) | scale(1.02, 1.02, 1) | move(0, -0.9, 0.004)
+body__brow = [bx(0, -1.27, 1.163, 0.78, 0.13, 0.04, 0.012), b(0.385, -0.9, 1.11, 0.07, 0.44, 0.035), b(-0.385, -0.9, 1.11, 0.07, 0.44, 0.035)] | mat("foeDark")
+body__pillar = [box(0.045, 0.17, 0.05) | rot(50, 0, 0) | move(0.12, -1.345, 1.08), box(0.045, 0.17, 0.05) | rot(50, 0, 0) | move(0.355, -1.335, 1.08)] | mirror(x) | mat("foeDark")
+# ---- nose: spaced plate, great lamp in a bezel, armoured headlights, plough
+body__noseplate = [pl(0, -1.72, 1.0, 0.62, 0.3, 0.06)] | mat("foe")
+body__lampcase = [load("body#39"), revolve([(0.15, 0), (0.2, 0), (0.2, 0.12), (0.15, 0.12), (0.15, 0)], segs=10) | rot(90, 0, 0) | move(0, -2.04, 0.86)] | mat("foeDark")
+body__lamp = load("body#40,42,44")
+body__headhouse = load("body#41,43") | mat("foeDark")
+body__plough = load("body#38")
+body__ploughedge = [box(0.56, 0.07, 0.07) | rot(0, 0, 31) | move(0.245, -2.5, 0.075)] | mirror(x) | mat("steel")
+
+# ---- hinged side plates
+plateL__plate = load("plateL")
+plateL__strap = [box(0.05, 0.09, 0.3) | rot(0, -5.7, 3.4) | move(0.545, -1.11, 0.72), box(0.05, 0.09, 0.3) | rot(0, -5.7, 3.4) | move(0.535, -1.59, 0.72)] | mat("foe2")
+plateR__plate = load("plateR")
+plateR__strap = [box(0.05, 0.09, 0.3) | rot(0, 5.7, -3.4) | move(-0.545, -1.11, 0.72), box(0.05, 0.09, 0.3) | rot(0, 5.7, -3.4) | move(-0.535, -1.59, 0.72)] | mat("foe2")

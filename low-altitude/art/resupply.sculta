@@ -1,0 +1,95 @@
+# RESUPPLY PAD. Flat and clear in the middle: the fighter flies low over it. Pale ceramic tiles with real gaps on a slate foundation,
+# a recessed gutter round the dark landing field, canister rack, supply cabinet and the loading arm along two edges.
+def octo(r, q, z0, z1) = extrude2d([(r, -q), (r, q), (q, r), (-q, r), (-r, q), (-r, -q), (-q, -r), (q, -r)], z0, z1)
+def lo(s) = loft(s) | rot(90, 0, 0)
+def sec(y, a, b, c, x=0, z=0) = (-y, [(x+a, z-b+c), (x+a, z+b-c), (x+a-c, z+b), (x-a+c, z+b), (x-a, z+b-c), (x-a, z-b+c), (x-a+c, z-b), (x+a-c, z-b)])
+# box beam between two points of the arm's own plane (forward f, height z), width w, thickness h
+def beam(f0, z0, f1, z1, w, h) = box(w, sqrt((f1-f0)*(f1-f0) + (z1-z0)*(z1-z0)), h) | rot(-atan2(z1-z0, f1-f0), 0, 0) | move(0, -(f0+f1)/2, (z0+z1)/2)
+def ram(f0, z0, f1, z1, r) = cyl(r, sqrt((f1-f0)*(f1-f0) + (z1-z0)*(z1-z0)), segs=8, axis=y) | rot(-atan2(z1-z0, f1-f0), 0, 0) | move(0, -(f0+f1)/2, (z0+z1)/2)
+
+# ---- foundation, tiles, gutter, landing field
+body__base = octo(3.5, 2.7, 0, 0.16) | bevel(top_rim, 0.06) | mat("hero2")
+body__bed = octo(3.27, 2.54, 0.1, 0.172) | mat("heroDark")
+body__tiles = octo(3.2, 2.5, 0.12, 0.225) | cut(octo(2.06, 1.24, 0, 1)) | cut([box(0.06, 8, 1, at=(1.42, 0, 0.2)), box(0.06, 8, 1, at=(-1.42, 0, 0.2)), box(8, 0.06, 1, at=(0, 1.42, 0.2)), box(8, 0.06, 1, at=(0, -1.42, 0.2))]) | mat("hero")
+body__curb = octo(1.98, 1.19, 0.12, 0.25) | bevel(top_rim, 0.03) | cut(octo(1.76, 1.04, 0.2, 1)) | mat("hero2")
+body__field = octo(1.72, 1.02, 0.15, 0.262) | mat("heroDark")
+body__h = [box(0.17, 1.04, 0.03, at=(-0.31, 0, 0.27)), box(0.17, 1.04, 0.03, at=(0.31, 0, 0.27)), box(0.46, 0.17, 0.03, at=(0, 0, 0.27))] | mat("white")
+
+# ---- each side: chevrons, light bar in a housing
+#each F,0 L,90 B,180 R,270
+body__chev$1 = [extrude2d([(-0.66, -y), (0, -y + 0.42), (0.66, -y), (0.66, -y + 0.23), (0, -y + 0.65), (-0.66, -y + 0.23)], 0.2, 0.245) for y in [2.94, 2.54]] | rot(0, 0, $2) | mat("heroMark")
+body__barbox$1 = box(1.16, 0.19, 0.1, at=(0, -1.6, 0.225)) | bevel(top_rim, 0.025) | rot(0, 0, $2) | mat("hero2")
+body__bar$1 = box(1.0, 0.09, 0.045, at=(0, -1.6, 0.28)) | rot(0, 0, $2) | mat("lampGreen")
+body__seat$1 = box(0.3, 0.24, 0.05, at=(0, -2.02, 0.225)) | rot(0, 0, 45 + $2) | mat("hero2")
+body__spot$1 = box(0.17, 0.12, 0.05, at=(0, -2.02, 0.25)) | rot(0, 0, 45 + $2) | mat("lampGreen")
+#end
+
+# ---- corner lamps: armoured housing with a hood, open to the pad
+#each A,-45 B,45 C,135
+body__lampfoot$1 = box(0.78, 0.56, 0.12, at=(0, -3.9, 0.2)) | bevel(top_rim, 0.04) | rot(0, 0, $2) | mat("steel")
+body__lampbody$1 = extrude2d([(-0.27, -4.12), (0.27, -4.12), (0.24, -3.74), (-0.24, -3.74)], 0.2, 0.44) | bevel(top_rim, 0.05) | rot(0, 0, $2) | mat("hero2")
+body__lamp$1 = box(0.32, 0.2, 0.12, at=(0, -3.92, 0.46)) | rot(0, 0, $2) | mat("lampGreen")
+body__guard$1 = [box(0.05, 0.3, 0.17, at=(0.2, -3.93, 0.48)), box(0.05, 0.3, 0.17, at=(-0.2, -3.93, 0.48))] | rot(0, 0, $2) | mat("heroDark")
+#end
+
+# ---- canister rack: slate tray, side plates with openings, cradles, nine canisters
+body__tray = box(1.96, 0.7, 0.12, at=(-0.55, 3.05, 0.25)) | bevel(top_rim, 0.03) | mat("hero2")
+#each a,-1.49 b,0.39
+body__rackside$1 = extrude2d([(-0.32, 0.22), (0.32, 0.22), (0.32, 0.62), (0.2, 0.94), (-0.2, 0.94), (-0.32, 0.62)], -0.04, 0.04) | rot(90, 0, 90) | move($2, 3.05, 0) | cut(box(0.3, 0.26, 0.2, at=($2, 3.05, 0.56))) | mat("hero2")
+#end
+body__cradles = [box(1.86, 0.07, 0.07, at=(-0.55, 2.86, 0.32)), box(1.86, 0.07, 0.07, at=(-0.55, 3.24, 0.32))] | mat("heroDark")
+_can = revolve([(0, -0.35), (0.09, -0.35), (0.1, -0.3), (0.15, -0.26), (0.15, 0.26), (0.1, 0.3), (0.09, 0.35), (0, 0.35)], segs=8) | rot(90, 22.5, 0)
+_low = [(-1.27, 3.05, 0.47), (-0.91, 3.05, 0.47), (-0.55, 3.05, 0.47), (-0.19, 3.05, 0.47), (0.17, 3.05, 0.47)]
+_top = [(-1.09, 3.05, 0.75), (-0.73, 3.05, 0.75), (-0.37, 3.05, 0.75), (-0.01, 3.05, 0.75)]
+body__cans = [_can | move(px, py, pz) for (px, py, pz) in _low + _top] | mat("hero")
+body__canbands = [cyl(0.165, 0.1, segs=8, axis=y, at=(px, 2.93, pz)) for (px, py, pz) in _low + _top] | mat("heroMark")
+body__canvalves = [cyl(0.06, 0.78, segs=6, axis=y, at=p) for p in _low + _top] | mat("heroDark")
+
+# ---- supply cabinet: plinth, doors in a recess, cap plate with three fans, pipe to the arm
+body__plinth = box(0.72, 1.8, 0.1, at=(-3.05, 0.4, 0.24)) | bevel(top_rim, 0.03) | mat("heroDark")
+body__cabinet = box(0.62, 1.7, 0.44, at=(-3.05, 0.4, 0.46)) | bevel(vertical, 0.06) | cut(box(0.1, 1.4, 0.28, at=(-2.73, 0.4, 0.47)) | mat("heroDark")) | mat("hero")
+body__cabdoors = [box(0.05, 0.42, 0.24, at=(-2.77, 0.0, 0.47)), box(0.05, 0.42, 0.24, at=(-2.77, 0.48, 0.47))] | bevel(all, 0.012) | mat("heroMark")
+body__cablamp = box(0.05, 0.24, 0.2, at=(-2.77, 0.9, 0.48)) | mat("lampGreen")
+body__cabcap = box(0.54, 1.56, 0.12, at=(-3.05, 0.4, 0.73)) | bevel(top_rim, 0.035) | mat("hero2")
+body__fanring = cyl(0.19, 0.06, segs=10, at=[(-3.05, 0.9, 0.8), (-3.05, 0.4, 0.8), (-3.05, -0.1, 0.8)]) | mat("steel")
+body__fanwell = cyl(0.145, 0.05, segs=10, at=[(-3.05, 0.9, 0.816), (-3.05, 0.4, 0.816), (-3.05, -0.1, 0.816)]) | mat("heroDark")
+body__pipes = [cyl(0.05, 1.2, segs=6, axis=y, at=(-3.14, 1.75, 0.32)), cyl(0.05, 1.2, segs=6, axis=y, at=(-2.98, 1.75, 0.32))] | mat("copper")
+body__pipeclip = box(0.34, 0.1, 0.16, at=[(-3.06, 1.5, 0.29), (-3.06, 2.05, 0.29)]) | mat("steel")
+
+# ---- pedestal: bolted foot, slate base, pale tower with panels, bearing
+_ped = revolve([(0, 0.14), (0.7, 0.14), (0.7, 0.24), (0.6, 0.3), (0.56, 0.64), (0.46, 0.7), (0, 0.7)], segs=8) | rot(0, 0, 22.5) | move(-2.85, 2.85, 0)
+body__pedfoot = _ped | mat("hero2")
+_tower = revolve([(0, 0.62), (0.43, 0.62), (0.34, 1.5), (0, 1.5)], segs=8) | rot(0, 0, 22.5) | move(-2.85, 2.85, 0)
+body__tower = _tower | cut(box(2, 2, 0.05, at=[(-2.85, 2.85, 0.96), (-2.85, 2.85, 1.24)]) | mat("heroDark")) | mat("hero")
+body__towercore = cyl(0.31, 0.9, segs=8, at=(-2.85, 2.85, 1.05)) | mat("heroDark")
+body__towerband = _tower | move(2.85, -2.85, 0) | scale(1.07, 1.07, 1) | intersect(box(2, 2, 0.17, at=(0, 0, 1.1))) | move(-2.85, 2.85, 0) | mat("heroMark")
+body__bearing = cyl(0.41, 0.1, segs=12, at=(-2.85, 2.85, 1.54)) | mat("steel")
+body__pedlamphood = box(0.32, 0.14, 0.2, at=(0, -0.42, 0.8)) | rot(0, 0, 45) | move(-2.85, 2.85, 0) | mat("hero2")
+body__pedlamp = box(0.2, 0.06, 0.1, at=(0, -0.49, 0.8)) | rot(0, 0, 45) | move(-2.85, 2.85, 0) | mat("lampGreen")
+
+# ---- arm, built pointing to -y from the pedestal axis, then turned towards the pad
+def place(s) = s | rot(0, 0, 45) | move(-2.85, 2.85, 1.6)
+arm__table = place(cyl(0.37, 0.2, segs=12, at=(0, 0, 0.12)) | bevel(top_rim, 0.04)) | mat("hero2")
+_cheek = extrude2d([(0.28, 0.16), (-0.26, 0.16), (-0.18, 0.66), (-0.1, 0.75), (0.1, 0.75), (0.17, 0.66)], -0.05, 0.05) | rot(90, 0, 90)
+arm__cheeks = place([_cheek | move(0.22, 0, 0), _cheek | move(-0.22, 0, 0)]) | mat("hero")
+arm__pin = place(cyl(0.13, 0.64, segs=10, axis=x, at=(0, 0, 0.58))) | mat("heroMark")
+arm__pincap = place(cyl(0.07, 0.7, segs=8, axis=x, at=(0, 0, 0.58))) | mat("steel")
+arm__weight = place(box(0.46, 0.32, 0.36, at=(0, 0.38, 0.37)) | bevel(all, 0.05)) | mat("hero2")
+arm__weightribs = place([box(0.5, 0.05, 0.28, at=(0, 0.3, 0.37)), box(0.5, 0.05, 0.28, at=(0, 0.44, 0.37))]) | mat("heroDark")
+arm__boom = place(beam(-0.12, 0.56, 1.5, 0.86, 0.22, 0.25) | bevel(all, 0.045)) | mat("hero")
+arm__boomband = place(beam(0.98, 0.764, 1.18, 0.801, 0.25, 0.28) | bevel(all, 0.045)) | mat("heroMark")
+arm__ram = place(ram(0.2, 0.3, 0.62, 0.5, 0.06)) | mat("heroDark")
+arm__rod = place(ram(0.5, 0.445, 0.98, 0.67, 0.035)) | mat("steel")
+arm__hose = place(ram(0.2, 0.79, 1.36, 1.005, 0.04)) | mat("copper")
+arm__elbow = place(cyl(0.17, 0.44, segs=10, axis=x, at=(0, -1.5, 0.86))) | mat("hero2")
+arm__elbowcap = place(cyl(0.09, 0.5, segs=8, axis=x, at=(0, -1.5, 0.86))) | mat("steel")
+arm__flood = load("arm#8-10")
+
+arm2__boom = place(beam(1.5, 0.86, 2.5, 0.34, 0.16, 0.19) | bevel(all, 0.035)) | mat("hero")
+arm2__band = place(beam(1.86, 0.673, 2.2, 0.496, 0.2, 0.23) | bevel(all, 0.035)) | mat("heroMark")
+arm2__ram = place(ram(1.62, 0.89, 2.3, 0.55, 0.035)) | mat("steel")
+arm2__wrist = place(cyl(0.12, 0.32, segs=8, axis=x, at=(0, -2.5, 0.34))) | mat("hero2")
+arm2__head = place([box(0.36, 0.28, 0.12, at=(0, -2.5, 0.2)) | bevel(all, 0.03), box(0.46, 0.18, 0.09, at=(0, -2.5, 0.11))]) | mat("heroDark")
+arm2__claws = place([box(0.06, 0.16, 0.36, at=(0.19, -2.5, -0.06)), box(0.06, 0.16, 0.36, at=(-0.19, -2.5, -0.06))]) | mat("steel")
+arm2__can = place(_can | scale(0.94, 0.8, 0.94) | move(0, -2.5, -0.16)) | mat("hero")
+arm2__canband = place(cyl(0.155, 0.1, segs=8, axis=y, at=(0, -2.5, -0.16))) | mat("heroMark")

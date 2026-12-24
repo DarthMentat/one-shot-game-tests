@@ -1,0 +1,69 @@
+# AMMUNITION DEPOT. Magazine with deep door bays between buttresses, split armoured doors with locking bars, precast blast walls, loading yard.
+body__slab = load("body#0") | bevel(top_rim, 0.04) | cut([box(5.2, 0.03, 0.03, at=(0, -1.72, 0.12)), box(0.03, 2.0, 0.03, at=[(-1.6, -0.75, 0.12), (0, -0.75, 0.12), (1.6, -0.75, 0.12)])])
+body__drain = box(4.6, 0.12, 0.03, at=(0, 0.1, 0.13)) | mat("gun")
+body__grate = box(0.05, 0.13, 0.03, at=[(-2.2 + i * 0.2, 0.1, 0.14) for i in range(23)]) | mat("steel")
+# magazine walls with joints, base course, buttresses, cornice
+body__wall = load("body#1") | cut(box(0.98, 0.5, 1.08, at=[(-1.6, 0.4, 0.62), (0, 0.4, 0.62), (1.6, 0.4, 0.62)])) | cut([box(6, 0.1, 0.03, at=[(0, 0.35, 1.38), (0, 1.75, 0.55), (0, 1.75, 1.05)]), box(0.1, 3, 0.03, at=[(-2.4, 1.0, 0.5), (-2.4, 1.0, 1.12), (2.4, 1.0, 0.7), (2.4, 1.0, 1.0)])]) | cut(box(0.8, 0.24, 0.42, at=[(-1.6, 1.76, 0.8), (0, 1.76, 0.8), (1.6, 1.76, 0.8)])) | cut(box(0.24, 0.72, 0.42, at=(-2.42, 1.05, 0.9)))
+body__butt = [box(0.24, 0.2, 1.52, at=[(-0.8, 0.36, 0.88), (0.8, 0.36, 0.88), (-2.3, 0.36, 0.88), (2.3, 0.36, 0.88), (-0.8, 1.7, 0.88), (0.8, 1.7, 0.88), (-2.3, 1.7, 0.88), (2.3, 1.7, 0.88)])] | bevel(vertical, 0.04) | mat("concrete2")
+body__base = [box(4.92, 0.14, 0.2, at=(0, 1.74, 0.2)), box(0.12, 1.3, 0.2, at=(-2.41, 1.05, 0.2))] | bevel(top_rim, 0.04) | mat("concreteDark")
+body__roof = load("body#2,7-9")
+body__para = [box(4.9, 0.14, 0.26, at=[(0, 0.43, 1.78), (0, 1.67, 1.78)]), box(0.14, 1.36, 0.26, at=[(-2.36, 1.05, 1.78), (2.36, 1.05, 1.78)])] | cut(box(0.03, 3, 0.14, at=[(-1.6, 1.05, 1.9), (-0.8, 1.05, 1.9), (0.8, 1.05, 1.9), (1.6, 1.05, 1.9)])) | bevel(sharp, 0.025) | mat("concrete2")
+
+#each 1,-1.6,foe,16 2,0,foeMark,28 3,1.6,foe,40
+# door bay: stepped portal, two armoured leaves, locking bars, lamp under a hood
+body__portal$1 = box(1.18, 0.18, 1.26, at=($2, 0.32, 0.73)) | cut(box(0.92, 0.6, 1.04, at=($2, 0.32, 0.6))) | bevel(sharp, 0.03) | mat("concrete2")
+body__bay$1 = box(0.96, 0.04, 1.06, at=($2, 0.53, 0.62)) | mat("gun")
+body__leaf$1 = box(0.44, 0.12, 0.98, at=[($2 - 0.23, 0.36, 0.6), ($2 + 0.23, 0.36, 0.6)]) | bevel(sharp, 0.02) | mat("$3")
+body__brace$1 = box(0.4, 0.05, 0.07, at=[($2 - 0.23, 0.29, 0.38), ($2 + 0.23, 0.29, 0.38), ($2 - 0.23, 0.29, 0.8), ($2 + 0.23, 0.29, 0.8)]) | mat("foe2")
+body__bolt$1 = [box(0.035, 0.05, 0.9, at=[($2 - 0.06, 0.28, 0.6), ($2 + 0.06, 0.28, 0.6)]), box(0.2, 0.05, 0.06, at=($2, 0.27, 0.6))] | mat("steel")
+body__hinge$1 = box(0.06, 0.06, 0.13, at=[($2 - 0.42, 0.29, 0.38), ($2 - 0.42, 0.29, 0.8), ($2 + 0.42, 0.29, 0.38), ($2 + 0.42, 0.29, 0.8)]) | mat("darksteel")
+body__haz$1 = [box(1.02, 0.05, 0.15, at=($2, 0.23, 1.24))] | mat("gun")
+body__stripe$1 = [extrude2d([(-0.1, -0.06), (0.0, -0.06), (0.1, 0.06), (0.0, 0.06)], -0.015, 0.015) | rot(90, 0, 0) | move($2 - 0.4 + i * 0.2, 0.2, 1.24) for i in range(5)] | mat("hazard")
+body__hood$1 = box(0.44, 0.16, 0.05, at=($2, 0.32, 1.52)) | mat("foe2")
+body__lamp$1 = box(0.34, 0.12, 0.08, at=($2, 0.27, 1.455)) | mat("lampWarm")
+#end
+
+#each 1,-2.4 2,-0.8 3,0.8 4,2.4
+# blast wall: three precast elements on a foot, steel nose
+body__blast$1 = extrude2d([(-0.42, 0.1), (1.6, 0.1), (1.6, 0.72), (1.28, 0.96), (-0.42, 1.12)], -0.1, 0.1) | rot(90, 0, -90) | move($2, 0, 0) | cut(box(0.3, 0.03, 1.4, at=[($2, -0.24, 0.8), ($2, -0.92, 0.8)])) | bevel(sharp, 0.025) | mat("concrete2")
+body__blastin$1 = extrude2d([(-0.4, 0.1), (1.5, 0.1), (1.5, 0.68), (1.24, 0.9), (-0.4, 1.04)], -0.06, 0.06) | rot(90, 0, -90) | move($2, 0, 0) | mat("concreteDark")
+body__blastfoot$1 = box(0.3, 1.96, 0.12, at=($2, -0.62, 0.17)) | bevel(top_rim, 0.04) | mat("concreteDark")
+body__nose$1 = box(0.23, 0.05, 0.36, at=($2, -1.61, 0.47)) | bevel(sharp, 0.015) | mat("hazard")
+body__lug$1 = box(0.05, 0.12, 0.07, at=[($2, -0.02, 1.1), ($2, -0.58, 1.04), ($2, -1.15, 0.97)]) | mat("steel")
+#end
+
+# side and back: louvre bays, number, side door with canopy, placard, conduit
+body__louv = [box(0.8, 0.14, 0.03) | rot(-32, 0, 0) | move(-1.6 + 1.6 * floor(j / 4), 1.74, 0.66 + 0.1 * (j % 4)) for j in range(12)] | mat("darksteel")
+body__louvin = [box(0.8, 0.03, 0.42, at=[(-1.6, 1.65, 0.8), (0, 1.65, 0.8), (1.6, 1.65, 0.8)]), box(0.03, 0.72, 0.42, at=(-2.31, 1.05, 0.9))] | mat("gun")
+body__louvR = [box(0.12, 0.7, 0.03) | rot(0, -32, 0) | move(-2.38, 1.05, 0.76 + 0.1 * j) for j in range(4)] | mat("darksteel")
+body__num = load("body#57-67")
+body__side = load("body#68-75")
+body__canopy = box(0.26, 0.62, 0.05, at=(2.5, 1.05, 0.84)) | bevel(sharp, 0.015) | mat("foe2")
+body__red = box(1.3, 0.06, 0.18, at=[(-1.55, 1.74, 1.29), (0, 1.74, 1.29), (1.55, 1.74, 1.29)]) | bevel(sharp, 0.015) | mat("foeMark")
+body__conduit = [tube([(2.44, 0.62, 0.2), (2.44, 0.62, 1.5), (2.44, 0.62, 1.96), (2.2, 0.62, 1.96), (2.2, 0.62, 1.8)], r=0.04), box(0.12, 0.2, 0.28, at=(2.44, 0.62, 0.95))] | mat("steel")
+
+# yard: goods as before, with chocks, straps and bevelled boxes
+body__tarps = load("body#86-90,99-103")
+body__crates = load("body#91,95,113,117,121") | bevel(sharp, 0.025)
+body__straps = load("body#92-94,96-98,114-116,118-120,122-124")
+body__rockets = load("body#104-112")
+body__chock = [box(0.07, 0.56, 0.13, at=[(1.3, -1.3, 0.25), (1.85, -1.3, 0.25)]), box(0.05, 0.05, 0.22, at=[(1.3, -1.57, 0.3), (1.3, -1.03, 0.3), (1.85, -1.57, 0.3), (1.85, -1.03, 0.3)])] | mat("rust")
+body__drums = load("body#125-134")
+body__yard = load("body#135-140")
+
+# roof: fittings, cable duct, walkway pads, number
+body__air = load("body#141-147,155-156")
+body__mush = load("body#148-151")
+body__hatch = load("body#152-154")
+body__code = load("body#157-167")
+body__flood = load("body#168-171")
+body__duct = [box(0.12, 0.7, 0.1, at=(1.5, 1.05, 1.8)), box(0.3, 0.12, 0.1, at=(1.6, 1.32, 1.8)), box(0.16, 0.1, 0.12, at=[(1.5, 0.8, 1.81), (1.5, 1.1, 1.81)])] | mat("steel")
+body__pad = box(0.3, 0.3, 0.03, at=[(-0.62 + i * 0.36, 0.63, 1.77) for i in range(6)]) | mat("concreteDark")
+
+# blow-out panel: framed plate with ribs and a hatch
+roofP__plate = box(0.92, 1.02, 0.1, at=(-1.2, 1.05, 1.81)) | bevel(top_rim, 0.03) | cut(box(0.7, 0.8, 0.05, at=(-1.2, 1.05, 1.86))) | mat("foe")
+roofP__rib = box(0.7, 0.05, 0.06, at=[(-1.2, 0.76, 1.85), (-1.2, 1.34, 1.85)]) | mat("foe2")
+roofP__curb = box(0.52, 0.46, 0.12, at=(-1.2, 1.05, 1.89)) | mat("darksteel")
+roofP__lid = box(0.44, 0.38, 0.08, at=(-1.2, 1.05, 1.98)) | bevel(top_rim, 0.03) | mat("foe2")
+roofP__grip = [box(0.2, 0.05, 0.05, at=(-1.2, 1.05, 2.03)), box(0.08, 0.1, 0.08, at=[(-1.34, 1.27, 1.93), (-1.06, 1.27, 1.93)])] | mat("steel")
+roofP__bolt = cyl(0.035, 0.05, segs=6, at=[(-1.6, 0.6, 1.87), (-0.8, 0.6, 1.87), (-1.6, 1.5, 1.87), (-0.8, 1.5, 1.87)]) | mat("steel")
