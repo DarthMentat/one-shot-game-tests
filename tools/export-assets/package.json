@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "license": "Unlicense",
   "private": true,
-  "description": "Dumps the models, animations, textures and sounds of the games in this repository as GLB, PNG, WAV and MP3 files",
+  "description": "Dumps the models, animations, textures and sounds of the games in this repository as GLB, PNG, MP3 and WAV files",
   "type": "module",
   "scripts": {
     "export": "node export.mjs"

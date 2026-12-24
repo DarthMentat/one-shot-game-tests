@@ -7,14 +7,14 @@ Writes the 3D models, textures, sounds and maps of the five games to ordinary fi
 | Models | GLB (glTF 2.0) | geometry, materials, textures, skeleton, animations |
 | Model textures | PNG | the maps inside each GLB, also as separate files |
 | Game textures | PNG | the textures the games' materials sample, one file per layer; written while models are exported, for the models of that run |
-| Sounds | WAV (48 kHz, 24 bit) and MP3 (320 kbit/s) | every effect, loop, ambience and piece of music |
+| Sounds | MP3 (320 kbit/s), with `--wav` also WAV (48 kHz, 24 bit) | every effect, loop, ambience and piece of music |
 | Maps | JSON and GLB | every level: ground and buildings as geometry, everything else as placements of the exported models, with lights, collision boxes and the generator's own data |
 
 GLB opens in Blender, Unity, Unreal, Godot and three.js. Skeletons, keyframes and textures survive the import.
 
 ## Usage
 
-Needs Node 20 or newer, Chrome, and ffmpeg for the MP3 files.
+Needs Node 20 or newer, Chrome, and ffmpeg for the MP3 files (without it the sounds are written as WAV).
 
 ```
 cd tools/export-assets
@@ -37,10 +37,13 @@ node export.mjs --list                             # show what there is
 | `--metres` | scale the models to real metres instead of the games' units |
 | `--normalize` | bring every sound to the same peak instead of the game's own loudness |
 | `--no-pngs` | no separate PNG copies of the textures inside the GLB files |
-| `--no-mp3` | WAV only |
+| `--wav` | sounds also as WAV |
+| `--no-mp3` | WAV instead of MP3 |
 | `--jobs <n>` | browser tabs working side by side (3) |
 
-The first four games together come to about 15 GB and took 18 minutes on a fast desktop PC (`--jobs 5`); LOW ALTITUDE adds 9 GB and 13 minutes (`--jobs 4`). `--no-pngs`, `--no-mp3` and a lower `--density` make the output smaller.
+The first four games together came to about 15 GB (measured with WAV files) and took 18 minutes on a fast desktop PC (`--jobs 5`); LOW ALTITUDE adds 8 GB and 13 minutes (`--jobs 4`). `--no-pngs` and a lower `--density` make the output smaller; `--wav` makes it larger (1.2 GB for LOW ALTITUDE).
+
+MP3 adds a few milliseconds of silence at the start and end, so a loop can click or pause where it repeats. If that is audible, export the loops with `--wav`, e.g. `--what sounds --only loops,ambience --wav`.
 
 Set `$CHROME` to use another browser. Every run updates `manifest.json` in the folder of the game: names, sizes, bones, clips with their lengths, and sounds.
 

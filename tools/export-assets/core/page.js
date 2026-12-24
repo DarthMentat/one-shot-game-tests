@@ -16,6 +16,6 @@ window.XP = {
     if (game.textures) for (const t of await game.textures(THREE)) { t.texture.xDone = true; await put(t.texture, t.name, t); }
     const n = {}; for (const [t, w] of seenTextures) { if (t.xDone) continue; let q = game.textureNames?.[w.uniform]; if (typeof q === 'function') q = q(t, w.material); if (q === null) continue; const o = typeof q === 'string' ? { name: q } : q || { name: w.uniform }; let nm = o.name; n[nm] = (n[nm] || 0) + 1; if (n[nm] > 1) nm += '_' + n[nm]; await put(t, nm, o); } return out;
   },
-  async sound(name, o = {}) { const d = (await sounds()).find(s => s.name === name), b = await d.render(), w = wav(b, { ...d, ...o }); await post(`sounds/wav/${name}.wav`, w.bytes); return { name, seconds: +w.seconds.toFixed(3), peak: +w.peak.toFixed(4), loop: !!d.loop, channels: b.numberOfChannels, rate: b.sampleRate }; },
+  async sound(name, o = {}) { const d = (await sounds()).find(s => s.name === name), b = await d.render(), w = wav(b, { ...d, ...o }); await post(o.path, w.bytes); return { name, wav: o.path, seconds: +w.seconds.toFixed(3), peak: +w.peak.toFixed(4), loop: !!d.loop, channels: b.numberOfChannels, rate: b.sampleRate }; },
 };
 window.ready = true;
