@@ -16,7 +16,7 @@ To play offline, download a game's `index.html` and open it in a browser.
 
 ## Export the assets
 
-[`tools/export-assets`](tools/export-assets) writes the models (GLB with skeletons and animations), textures (PNG), sounds (MP3 or WAV) and level maps (JSON and GLB) of all five games to ordinary files for other engines and editors.
+[`tools/export-assets`](tools/export-assets) writes the models (GLB with skeletons and animations), textures (lossless WebP or PNG), sounds (MP3 or WAV) and level maps (JSON and GLB) of all five games to ordinary files for other engines and editors.
 
 ## Credits
 

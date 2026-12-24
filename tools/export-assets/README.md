@@ -5,8 +5,8 @@ Writes the 3D models, textures, sounds and maps of the five games to ordinary fi
 | Output | Format | Contents |
 | --- | --- | --- |
 | Models | GLB (glTF 2.0) | geometry, materials, textures, skeleton, animations |
-| Model textures | PNG | the maps inside each GLB, also as separate files |
-| Game textures | PNG | the textures the games' materials sample, one file per layer; written while models are exported, for the models of that run |
+| Model textures | WebP (lossless), or PNG with `--png` | the maps inside each GLB, also as separate files |
+| Game textures | WebP (lossless), or PNG with `--png` | the textures the games' materials sample, one file per layer; written while models are exported, for the models of that run |
 | Sounds | MP3 (320 kbit/s), with `--wav` also WAV (48 kHz, 24 bit) | every effect, loop, ambience and piece of music |
 | Maps | JSON and GLB | every level: ground and buildings as geometry, everything else as placements of the exported models, with lights, collision boxes and the generator's own data |
 
@@ -36,12 +36,15 @@ node export.mjs --list                             # show what there is
 | `--max-size <pixels>` | largest texture side (4096); bigger models get several textures |
 | `--metres` | scale the models to real metres instead of the games' units |
 | `--normalize` | bring every sound to the same peak instead of the game's own loudness |
-| `--no-pngs` | no separate PNG copies of the textures inside the GLB files |
+| `--png` | textures as PNG instead of lossless WebP |
+| `--no-copies` | no separate copies of the textures inside the GLB files |
 | `--wav` | sounds also as WAV |
 | `--no-mp3` | WAV instead of MP3 |
 | `--jobs <n>` | browser tabs working side by side (3) |
 
-The first four games together came to about 15 GB (measured with WAV files) and took 18 minutes on a fast desktop PC (`--jobs 5`); LOW ALTITUDE adds 8 GB and 13 minutes (`--jobs 4`). `--no-pngs` and a lower `--density` make the output smaller; `--wav` makes it larger (1.2 GB for LOW ALTITUDE).
+The first four games together came to about 15 GB (measured with WAV files) and took 18 minutes on a fast desktop PC (`--jobs 5`); LOW ALTITUDE adds 8 GB and 13 minutes (`--jobs 4`). These sizes and times are for PNG; WebP makes the textures about a quarter smaller and the export somewhat slower. `--no-copies` and a lower `--density` make the output smaller; `--wav` makes it larger (1.2 GB for LOW ALTITUDE).
+
+The WebP files hold exactly the same pixels as the PNGs; the tool compares them before it writes. GLB files then need an importer with `EXT_texture_webp`, such as three.js or Blender. Unity's glTFast does not list it: use `--png` there, or wherever textures are missing after the import. `node to-webp.mjs <folder of a game>` converts an existing PNG export in place.
 
 MP3 adds a few milliseconds of silence at the start and end, so a loop can click or pause where it repeats. If that is audible, export the loops with `--wav`, e.g. `--what sounds --only loops,ambience --wav`.
 
@@ -117,7 +120,8 @@ People, animals and enemies stand where they start. What they do afterwards is g
 | Path | |
 | --- | --- |
 | `export.mjs` | command line: bundles a game, drives Chrome, checks and saves the files |
-| `core/` | recording, UV layout, baking, GLB, PNG and WAV writers |
+| `core/` | recording, UV layout, baking, GLB, PNG, WebP and WAV writers |
+| `to-webp.mjs` | converts an existing PNG export to WebP |
 | `view-maps.mjs`, `viewer/` | map viewer and the loader to copy |
 | `games/<game>.js`, `games/<game>/` | the catalogue of a game: what there is and how each thing is brought to life |
 
