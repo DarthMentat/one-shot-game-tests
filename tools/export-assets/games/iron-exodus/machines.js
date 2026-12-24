@@ -71,8 +71,6 @@ function machine(name, kind, variant, rig, density, clips, hp = 1, seed = 5) {
       e.aim = c.aim ? c.aim(t) : e.face; if (c.rec) { const q = t - c.recAt; e.recoil = c.rec(q); if (c.left) e.left = clamp(c.left - 1 - floor(max(0, q) / .13), 0, 5); }
       if (c.beam) { const q = clamp(t - 1, 0, 1.75); if (t < 0) e.beamA = 0; else if (st === 'beamWind') e.beamA = -.85; else if (st === 'beam') e.beamA = -.85 + q; const w = t < 0 || st === 'chase' ? 0 : e.beamA; if (st !== 'stunned') e.face += clamp(w - e.face, -4.5 * dt, 4.5 * dt); e.aim += clamp((st === 'stunned' ? e.face : w) - e.aim, -6 * dt, 6 * dt); }
       sim.player.x = e.x; sim.player.z = e.z + (c.near || 6); if (live?.ent === e && kind === 'drone') live.spin += dt * (SPIN - (st === 'recoil' ? 9 : 41 + live.spd * 2)); M.update(dt, abs + 10, sim); live = M.models.find(q => q.ent === e);
-      // the game never moves the walkers' feet (they glide); their gait is written and works, so it is switched on here
-      if (kind === 'walker' && !live.trunk0) { live.trunk0 = live.trunk; live.trunk = function (...a) { this.feet.update(this, 1 / 60, this.dg); this.trunk0(...a); }; }
       if (rig === 'boss1') for (let i = 3; i < 15; i++) if (i % 3 !== 2) square(live.M[i]);
     };
     const idle = { st: 'idle', aware: false }; const list = hp < 1 ? clips.filter(q => /^(dormant|idle|walk|walk_enraged|run|drive|fly_forward|hit_from_front|dying)$/.test(q.name)) : clips;

@@ -275,7 +275,7 @@ class Walker extends Model {
     if (P[AL + 12] < .5) { P[AL + 2] -= w * .07 * sd * cos(s * PI); P[AL + 1] += w * .02 * sin(s * TAU); } P[AR + 1] += rc * .03; P[AR + 2] -= rc * .06; P[AR + 7] += rc * .16;
     if (st === 'aimWind' || st === 'windup') { const k = (st === 'windup' ? .012 : .005) * p; P[BX] += sin(t * 61) * k; P[AL + 1] += sin(t * 53) * k; }
     if (st === 'stagger') P[G0] *= sin(t * 60 + this.s0) > 0 ? 1.6 : .2; P[G0] += wk * 2;
-    this.trunk(P, WK.hy, WK.ty, 0, 0, .27, .25); const M0 = M; this.armIK(P, AL, 1, W_TY, .39 * (v === 1 ? 1.08 : 1), .27, 0, 6, 7, 8, .34, .34, this.aimL); this.armIK(P, AR, 1, W_TY, -.37, .27, 0, 3, 4, 5, .26, .27, this.aimL);
+    F.update(this, dt, this.dg); this.trunk(P, WK.hy, WK.ty, 0, 0, .27, .25); const M0 = M; this.armIK(P, AL, 1, W_TY, .39 * (v === 1 ? 1.08 : 1), .27, 0, 6, 7, 8, .34, .34, this.aimL); this.armIK(P, AR, 1, W_TY, -.37, .27, 0, 3, 4, 5, .26, .27, this.aimL);
     fk(M0, 17, 5, 0, 0, -rc * .13); const bk = v === 1 ? 1.1 : 1;
     leg(M, F, 0, 0, .22 * bk, -.02, 0, 9, 10, 11, .4, .42, .13, .12, .16, .15, -1, -1); leg(M, F, 1, 0, -.22 * bk, -.02, 0, 12, 13, 14, .4, .42, .13, .12, -.16, .15, -1, -1);
     link(M, 15, 9, 0, -.12, .13, 10, 0, -.2, .1); link(M, 16, 12, 0, -.12, .13, 13, 0, -.2, .1); this.end(e, P);
