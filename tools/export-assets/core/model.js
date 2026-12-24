@@ -39,19 +39,21 @@ const close = (F, n, b, mix) => { for (let k = 1; k <= b; k++) mix(F[n + k], F[k
 
 export async function exportModel(def, api) {
   const { density: D0 = 256, log = () => { }, uniforms = null, info = {}, metres: wantMetres = 0 } = api, metres = wantMetres ? info.metresPerUnit || 1 : 0, scene = new THREE.Scene(), warns = [], warn = s => { if (!warns.includes(s)) warns.push(s); }; if (uniforms?.uPlayer) uniforms.uPlayer.value.set(0, -500, 0);
-  const inst = await def.setup({ scene, THREE }), density = (inst.density || def.density || D0) * (api.scale || 1), clips = inst.clips || [], origin = inst.origin || (() => new M4()), O = new M4(), inv = new M4(), refresh = () => { scene.updateMatrixWorld(true); O.copy(origin()); inv.copy(O).invert(); };
+  // inst.tree: rigid parts that hang on each other. { names, parents: index or -1, at(): world matrix or null (not drawn) of every node, of(mesh, instance): node that carries this mesh, extras?: per node, points?: [{ name, parent, position, direction }] }
+  const inst = await def.setup({ scene, THREE }), tree = inst.tree || null, density = (inst.density || def.density || D0) * (api.scale || 1), clips = inst.clips || [], origin = inst.origin || (() => new M4()), O = new M4(), inv = new M4(), refresh = () => { scene.updateMatrixWorld(true); O.copy(origin()); inv.copy(O).invert(); };
   if (inst.rest) await inst.rest(); refresh(); const parts = collect(scene, inst); for (const p of parts.values()) p.atRest = true;
   if (inst.uniforms) for (const k in inst.uniforms) uniforms[k].value = inst.uniforms[k];
 
   // ---- the shape at rest: read back from the vertex shaders before anything moves on. Parts with the same mesh, material and extras share it.
   const shapes = new Map(), shapeOf = p => { let col = ''; const m = p.mesh; if (m.instanceColor) col = [...m.instanceColor.array.slice(p.instance * 3, p.instance * 3 + 3)].join(); if (m._colorsTexture) col = [...m._colorsTexture.image.data.slice(p.instance * 4, p.instance * 4 + 4)].join(); if (m.isInstancedMesh) for (const k in m.geometry.attributes) { const a = m.geometry.attributes[k]; if (a.isInstancedBufferAttribute) col += '|' + a.array.slice(p.instance * a.itemSize, (p.instance + 1) * a.itemSize).join(); } return [m.isBatchedMesh ? m.uuid + m.getGeometryIdAt(p.instance) : m.geometry.uuid, p.mat.uuid, p.group ? p.group.start : '', col, inst.unique ? p.key : ''].join('/'); };
   const admit = p => {
-    wrap(p.mat, inst.wrap?.(p.mat, p.mesh)); p.bindPose = !!p.mesh.isSkinnedMesh; p.wm = p.mesh.matrixWorld.clone(); if (p.instance != null) p.mesh.getMatrixAt(p.instance, p.im = new M4()); const key = shapeOf(p); let s = shapes.get(key); if (!s) { const soup = soupOf(p); if (soup.attributes.position.count < 3) { p.empty = true; return; } s = { key, part: p, soup, ev: evaluate(p, soup), world: partMatrix(p), parts: [], frames: [] }; shapes.set(key, s); } p.shape = s; s.parts.push(p);
+    wrap(p.mat, inst.wrap?.(p.mat, p.mesh)); p.bindPose = !!p.mesh.isSkinnedMesh; p.wm = p.mesh.matrixWorld.clone(); if (p.instance != null) p.mesh.getMatrixAt(p.instance, p.im = new M4()); const key = shapeOf(p); let s = shapes.get(key); if (!s) { const soup = soupOf(p); if (soup.attributes.position.count < 3) { p.empty = true; return; } s = { key, part: p, soup, ev: inst.facets ? faceted(p, soup) : evaluate(p, soup), world: partMatrix(p), parts: [], frames: [] }; shapes.set(key, s); } p.shape = s; s.parts.push(p);
   };
   for (const p of parts.values()) admit(p); const skels = new Map(); for (const p of parts.values()) if (p.mesh.isSkinnedMesh && !skels.has(p.mesh.skeleton)) skels.set(p.mesh.skeleton, { mesh: p.mesh });
   const sample = (deform) => {
     const f = { bones: new Map(), mats: new Map(), morph: new Map() }; for (const [k, s] of skels) { const E = placeOf(s.mesh).premultiply(inv); f.bones.set(k, k.bones.map(b => new M4().multiplyMatrices(E, b.matrixWorld))); }
     for (const p of parts.values()) if (!p.mesh.isSkinnedMesh) f.mats.set(p.key, drawn(p) ? new M4().multiplyMatrices(inv, partMatrix(p)) : null); else f.mats.set(p.key, shown(p.mesh) ? 1 : null);
+    if (tree) tree.at().forEach((m, i) => f.mats.set('tree#' + i, m && new M4().multiplyMatrices(inv, m)));
     if (deform) for (const p of parts.values()) if (!p.empty && p.shape && (typeof inst.deform === 'function' ? inst.deform(p.mesh) : inst.deform) && drawn(p)) f.morph.set(p.key, evaluate(p, p.shape.soup, false).pos); return f;
   };
   const rest = sample(false); for (const [k, q] of skels) q.E0 = isId(placeOf(q.mesh)) ? null : placeOf(q.mesh).premultiply(inv);
@@ -131,6 +133,15 @@ export async function exportModel(def, api) {
     done.forEach((d, di) => { if (!d.F[0].bones.has(sk)) return; for (const i of order) { const m = d.F.length, a = new Float32Array(m * 3), b = new Float32Array(m * 4), c = new Float32Array(m * 3); d.F.forEach((f, k) => { let L; if (par[i] >= 0 && abs(q.at(f, par[i]).determinant()) < 1e-9) L = new M4().makeScale(0, 0, 0); else L = local(f, i, par[i]); boneErr = max(boneErr, trs(L, a, b, c, k)); }); tracks.push({ clip: di, node: q.node[i], a, b, c }); } });
   }
 
+  // ---- rigid parts that hang on each other: every node is stored relative to its parent. A parent that is not drawn has size 0, and so has all that hangs on it
+  const treeNode = [], limbs = []; if (tree) {
+    const I_ = new M4(), all = [rest, ...done.flatMap(d => d.F)], first = tree.names.map((_, i) => { const f = all.find(f => f.mats.get('tree#' + i)); return f ? f.mats.get('tree#' + i) : I_; });
+    const track = (F, i) => { let last = null; const q = tree.parents[i]; return F.map(f => { const M = f.mats.get('tree#' + i), U = q < 0 ? I_ : f.mats.get('tree#' + q); if (M && U) return { L: last = new M4().copy(U).invert().multiply(M), on: true }; return { L: last ||= new M4().copy(q < 0 ? I_ : first[q]).invert().multiply(first[i]), on: !!M }; }); };
+    tree.names.forEach((name, i) => { const q = tree.parents[i], a = new Float32Array(3), b = new Float32Array(4), c = new Float32Array(3), r = track([rest], i)[0]; boneErr = max(boneErr, trs(r.L, a, b, c, 0)); const nd = { name: safe(name), translation: [...a], rotation: [...b], scale: r.on ? [...c] : [0, 0, 0] }; if (tree.extras?.[i]) nd.extras = tree.extras[i]; const node = treeNode[i] = glb.add('nodes', nd); ((q < 0 ? R : glb.j.nodes[treeNode[q]]).children ||= []).push(node); });
+    done.forEach((d, di) => tree.names.forEach((_, i) => { const m = d.F.length, a = new Float32Array(m * 3), b = new Float32Array(m * 4), c = new Float32Array(m * 3); track(d.F, i).forEach((r, k) => { boneErr = max(boneErr, trs(r.L, a, b, c, k)); if (!r.on) c.fill(0, k * 3, k * 3 + 3); }); limbs.push({ clip: di, node: treeNode[i], a, b, c }); }));
+    for (const p of tree.points || []) { const q = new Q4().setFromUnitVectors(new V3(0, 0, 1), new V3(...p.direction).normalize()), node = glb.add('nodes', { name: safe(p.name), translation: [...p.position], rotation: q.toArray() }); (glb.j.nodes[treeNode[p.parent]].children ||= []).push(node); }
+  }
+
   // ---- meshes and nodes
   const cache = new Map(); let tris = 0, verts = 0; P.sort((a, b) => a.order - b.order); const nameCount = {};
   for (const p of P) {
@@ -150,6 +161,7 @@ export async function exportModel(def, api) {
       if (T && T.length > 64) warn(T.length + ' morph targets');
       const o = { name: safe(p.label || 'mesh'), primitives: prims }; if (T) { o.weights = T.map(() => 0); o.extras = { targetNames: T.map((_, i) => 'shape_' + String(i).padStart(3, '0')) }; } mesh = glb.add('meshes', o); cache.set(mk, mesh);
     }
+    if (tree) { tris += s.index.length / 3; glb.j.nodes[treeNode[tree.of(p.mesh, p.instance)]].mesh = mesh; continue; }
     tris += s.index.length / 3; let nm = safe(p.label || (sk ? 'body' : 'part')); nameCount[nm] = (nameCount[nm] || 0) + 1; if (nameCount[nm] > 1) nm += '_' + nameCount[nm]; const nd = { name: nm, mesh }, node = glb.add('nodes', nd);
     if (sk) { nd.skin = sk.skin; glb.j.scenes[0].nodes.push(node); } else {
       R.children.push(node); const hang = inst.attach?.(p.mesh, p.instance), hq = hang && skels.get(hang.skeleton), hm = (F, M) => hq ? _c.copy(hq.at(F, hang.bone)).invert().multiply(M).clone() : M; if (hq) { R.children.pop(); (glb.j.nodes[hq.node[hang.bone]].children ||= []).push(node); } const m0 = rest.mats.get(key) && hm(rest, rest.mats.get(key)) || done.flatMap(d => d.F).map(f => f.mats.get(key) && hm(f, f.mats.get(key))).find(Boolean), a = new Float32Array(3), b = new Float32Array(4), c = new Float32Array(3); if (trs(m0, a, b, c, 0) > 2e-3 && !done.length) { nd.matrix = [...m0.elements]; warn('sheared part'); } else { nd.translation = [...a]; nd.rotation = [...b]; nd.scale = p.atRest && rest.mats.get(key) ? [...c] : [0, 0, 0]; }
@@ -159,7 +171,7 @@ export async function exportModel(def, api) {
     }
     if (morph) morph.weights.forEach((w, ci) => tracks.push({ clip: ci, node, w, K: morph.uniq.length }));
   }
-  if (!R.children.length) delete R.children;
+  tracks.push(...limbs); if (!R.children.length) delete R.children;
 
   // ---- animations
   let keys = 0; done.forEach((d, di) => {
@@ -170,7 +182,13 @@ export async function exportModel(def, api) {
   for (const nd of glb.j.nodes) { if (nd.translation?.every(x => x === 0)) delete nd.translation; if (nd.rotation && abs(nd.rotation[3] - 1) < 1e-9) delete nd.rotation; if (nd.scale?.every(x => abs(x - 1) < 1e-6)) delete nd.scale; }
   const bytes = glb.end(), box = new THREE.Box3(); for (const p of P) if (!p.shape.none && p.atRest) { const m = p.mesh.isSkinnedMesh ? null : rest.mats.get(p.key), a = p.shape.P; if (m) for (let i = 0; i < a.length; i += 3) box.expandByPoint(_v.fromArray(a, i).applyMatrix4(m)); else if (!m && p.mesh.isSkinnedMesh) for (let i = 0; i < a.length; i += 3) box.expandByPoint(_v.fromArray(a, i)); }
   for (const p of parts.values()) unwrap(p.mat); for (const s of S) { s.soup.dispose(); s.geo?.dispose(); } inst.dispose?.();
-  return { bytes, files, report: { name: def.name, triangles: tris, vertices: verts, parts: P.length, texture: [W, H, pages], charts: at.charts, maps: Object.entries(PG[0]).filter(e => ['base', 'orm', 'normal', 'glow'].includes(e[0]) && e[1] != null).map(e => e[0]), bones: [...skels.values()].map(q => q.order.length), morphs: glb.j.meshes.reduce((s, m) => s + (m.primitives[0].targets?.length || 0), 0), clips: done.map(d => ({ name: d.name, seconds: +d.times[d.times.length - 1].toFixed(3), loop: d.loop })), keys, error: +boneErr.toFixed(5), size: box.isEmpty() ? null : box.getSize(new V3()).toArray().map(x => +x.toFixed(2)), warnings: warns } };
+  return { bytes, files, report: { name: def.name, ...(def.manifest || {}), triangles: tris, vertices: verts, parts: P.length, texture: [W, H, pages], charts: at.charts, maps: Object.entries(PG[0]).filter(e => ['base', 'orm', 'normal', 'glow'].includes(e[0]) && e[1] != null).map(e => e[0]), bones: [...skels.values()].map(q => q.order.length), morphs: glb.j.meshes.reduce((s, m) => s + (m.primitives[0].targets?.length || 0), 0), clips: done.map(d => ({ name: d.name, seconds: +d.times[d.times.length - 1].toFixed(3), loop: d.loop })), keys, error: +boneErr.toFixed(5), size: box.isEmpty() ? null : box.getSize(new V3()).toArray().map(x => +x.toFixed(2)), warnings: warns } };
+}
+/** a shape bent by its shader (burnt out, crushed): the smooth normals come from the bent faces, not from the mesh the shader started with */
+function faceted(p, soup) {
+  const ev = evaluate(p, soup), n = ev.pos.length / 3, sum = new Map(), at = i => [0, 1, 2].map(k => Math.round(ev.pos[i * 3 + k] * 4e3)).join() + '|' + [0, 1, 2].map(k => Math.round(ev.nrm[i * 3 + k] * 8)).join(), keys = Array.from({ length: n }, (_, i) => at(i)), a = new V3(), b = new V3(), c = new V3(), N = new Float32Array(n * 3);
+  for (let i = 0; i + 2 < n; i += 3) { a.fromArray(ev.pos, i * 3); b.fromArray(ev.pos, i * 3 + 3).sub(a); c.fromArray(ev.pos, i * 3 + 6).sub(a); b.cross(c); for (let k = 0; k < 3; k++) { b.toArray(N, (i + k) * 3); const s = sum.get(keys[i + k]); if (s) s.add(b); else sum.set(keys[i + k], b.clone()); } }
+  for (let i = 0; i < n; i++) { a.copy(sum.get(keys[i])).normalize(); b.fromArray(N, i * 3).normalize(); if (a.dot(b) < .35) a.copy(b); if (a.lengthSq() < .5) a.set(0, 1, 0); a.toArray(ev.nrm, i * 3); } soup.setAttribute('normal', new THREE.BufferAttribute(ev.nrm.slice(), 3)); return ev;
 }
 /** frames: per clip, per frame xyz or null -> { uniq: the frames that serve as targets, weights: per clip Float32Array(frames x targets) } so that base + sum(weight x (target - base)) stays within tol */
 function shapesOf(frames, base, tol) {

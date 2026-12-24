@@ -22,7 +22,7 @@ export function mapFile(game, def, name, seed, k, empty = []) {
     format: 'one-shot-map', version: 1, game: game.title, name: L.def?.name || def.name, levelIndex: def.level, seed, up: 'y', modelScale: k, metresPerUnit: game.metresPerUnit ?? null,
     notes: 'Files are relative to the folder of the game. static = geometry that exists only on this map, already in place. placements = models of the dump, to be set at position with rotation (radians, order XYZ) and scale. lights, placements, colliders (boxes nothing walks through), floors (walkable rectangles, y = height) and points use the units of the GLB files, level is the untouched data of the game in its own units (multiply lengths by modelScale). Colours in level are 0xRRGGBB as numbers. {"$ref"} points to another place in this file.',
     static: def.statics.filter(s => !empty.includes(s.name)).map(s => ({ name: s.name, file: `${name}/${s.name}.glb` })), placements: list, lights,
-    ...cut('colliders', a => a.map(c => ({ ...c, min: sc(c.min), max: sc(c.max) }))), ...cut('floors', a => a.map(c => { const o = { ...c }; for (const q of ['x0', 'x1', 'z0', 'z1', 'y', 'yb']) if (q in o) o[q] = r5(o[q] * k); return o; })), ...cut('points', o => Object.fromEntries(Object.entries(o).map(([n, v]) => [n, v && sc(v)]))),
-    ...(def.extra ? { extra: plain(def.extra(L), [], '#/extra') } : {}), level: plain(L, def.omit),
+    ...cut('colliders', a => a.map(c => ({ ...c, min: sc(c.min), max: sc(c.max), ...(c.center ? { center: sc(c.center), half: sc(c.half) } : {}) }))), ...cut('floors', a => a.map(c => { const o = { ...c }; for (const q of ['x0', 'x1', 'z0', 'z1', 'y', 'yb']) if (q in o) o[q] = r5(o[q] * k); return o; })), ...cut('points', o => Object.fromEntries(Object.entries(o).map(([n, v]) => [n, v && sc(v)]))),
+    ...(def.extra ? { extra: plain(def.extra(L, k), [], '#/extra') } : {}), level: plain(L, def.omit),
   };
 }
